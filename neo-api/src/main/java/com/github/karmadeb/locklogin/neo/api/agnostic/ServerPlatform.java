@@ -3,6 +3,8 @@ package com.github.karmadeb.locklogin.neo.api.agnostic;
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
 import org.jetbrains.annotations.NotNull;
 
+import java.nio.file.Path;
+
 /**
  * The server platforms helps extensions to identify
  * which platform the plugin is currently running on.
@@ -33,4 +35,13 @@ public interface ServerPlatform {
 	 */
 	@NotNull
 	Class<?> provider();
+
+	/**
+	 * Get the server platform directory. This MUST NOT return
+	 * the server directory, but the plugin's data directory
+	 * @return the working directory for the plugin server
+	 * platform
+	 */
+	@NotNull
+	Path directory();
 }

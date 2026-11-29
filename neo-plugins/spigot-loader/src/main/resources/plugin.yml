@@ -1,6 +1,6 @@
 name: LockLogin
-main: com.github.karmadeb.locklogin.neo.spigot.LockLoginPlugin
-version: 1.0.0
+main: com.github.karmadeb.locklogin.neo.bukkit.LockLoginBukkitBootstrapper
+version: ${pluginVersion}
 author: KarmaDev
 api-version: 26.3
 description: |-
@@ -18,4 +18,4 @@ commands:
     description: The main command for logging in
     usage: /login <password>
 
-load: STARTUP
+load: POSTWORLD

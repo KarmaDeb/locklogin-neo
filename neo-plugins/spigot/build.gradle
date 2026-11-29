@@ -1,6 +1,5 @@
 plugins {
-    id 'java'
-    id 'com.gradleup.shadow' version '8.3.6'
+    alias(libs.plugins.shadow)
 }
 
 group = 'com.github.karmadeb.neo-plugins'
@@ -26,6 +25,7 @@ dependencies {
 
     //noinspection VulnerableLibrariesLocal
     compileOnly('org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT')
+    compileOnly(project(':neo-common:bootstrap'))
 
     implementation(project(':neo-bases:bukkit'))
 }
@@ -34,22 +34,19 @@ test {
     useJUnitPlatform()
 }
 
-tasks.named('jar') {
-    enabled = false
-}
-
-tasks.named('assemble') {
-    dependsOn tasks.named('shadowJar')
-}
-
 tasks.named('shadowJar') {
-    archiveBaseName.set('locklogin-neo')
-    archiveClassifier.set('spigot')
-    archiveVersion.set(project.version.toString().toLowerCase())
+    archiveBaseName = 'locklogin'
+    archiveVersion = ''
+    archiveClassifier = ''
+    archiveExtension = 'bootstrap'
 
     dependencies {
         exclude dependency('org.jooq:.*:.*')
         exclude dependency('io.r2dbc:.*:.*')
         exclude dependency('org.reactivestreams:.*:.*')
     }
+}
+
+artifacts {
+    archives shadowJar
 }

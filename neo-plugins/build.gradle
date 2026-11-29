@@ -16,12 +16,12 @@ dependencies {
 
     subprojects {
         dependencies {
-            implementation(project(':neo-api'))
-            implementation(project(':neo-api-bridge'))
-            implementation(project(':neo-common'))
-            implementation(project(':neo-essentials:auth'))
-            implementation(project(':neo-essentials:crypto'))
-            implementation(project(':neo-essentials:jooq'))
+            compileOnly(project(':neo-api'))
+            compileOnly(project(':neo-api-bridge'))
+            compileOnly(project(':neo-common'))
+            compileOnly(project(':neo-essentials:auth'))
+            compileOnly(project(':neo-essentials:crypto'))
+            compileOnly(project(path: ':neo-essentials:jooq', configuration: 'shadow'))
         }
     }
 }

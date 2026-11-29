@@ -14,10 +14,11 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-    compileOnly("com.google.code.gson:gson:2.15.0")
     compileOnly("org.yaml:snakeyaml:2.7")
 
     testImplementation("org.yaml:snakeyaml:2.7")
+
+    implementation(project(':neo-common:bootstrap'))
 }
 
 test {

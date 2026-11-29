@@ -32,7 +32,7 @@ public final class LimboLocation {
 		WorldCreator creator = WorldCreator
 				.name("locklogin-limbo")
 				.biomeProvider(provider)
-				.environment(Environment.CUSTOM)
+				.environment(Environment.NORMAL)
 				.generateStructures(false)
 				.hardcore(true)
 				.type(WorldType.FLAT)

@@ -26,17 +26,22 @@ subprojects {
 
     if (project.name != "neo-api") {
         dependencies {
-            implementation(project(":neo-api"))
+            compileOnly(project(":neo-api"))
+            testImplementation(project(":neo-api"))
         }
     }
 
     if (project.name != "neo-api" && project.name != "neo-api-bridge") {
         dependencies {
-            implementation(project(":neo-api-bridge"))
+            compileOnly(project(":neo-api-bridge"))
+            testImplementation(project(":neo-api-bridge"))
         }
     }
 
     dependencies {
         compileOnly("org.jetbrains:annotations:26.0.2")
+        compileOnly("com.google.guava:guava:33.8.0-jre")
+        compileOnly("com.google.code.gson:gson:2.15.0")
     }
 }
+

@@ -3,17 +3,14 @@ package com.github.karmadeb.locklogin.neo.bukkit;
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
 import com.github.karmadeb.locklogin.neo.api.agnostic.ServerPlatform;
-import com.github.karmadeb.locklogin.neo.api.configuration.registry.ConfigRegistry;
-import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleRegistry;
 import com.github.karmadeb.locklogin.neo.api.persistence.PersistenceManager;
 import com.github.karmadeb.locklogin.neo.api.persistence.driver.PersistenceDriver;
-import com.github.karmadeb.locklogin.neo.api.security.HashManager;
-import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayerManager;
 import com.github.karmadeb.locklogin.neo.common.NeoServerPlatform;
 import com.github.karmadeb.locklogin.neo.common.config.registry.ConfigurationRegistry;
 import com.github.karmadeb.locklogin.neo.common.i18n.LocalizationRegistry;
 import com.github.karmadeb.locklogin.neo.common.security.NeoHashMethodManager;
 import com.github.karmadeb.locklogin.neo.common.security.authentication.NeoAuthLayerManager;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
@@ -39,7 +36,8 @@ public final class BukkitLockLogin extends LockLogin<Player> {
 	 */
 	@Override
 	public @NotNull ServerPlatform platform() {
-		return new NeoServerPlatform(NamespacedIdentity.create("bukkit", this.platform), Player.class);
+		return new NeoServerPlatform(NamespacedIdentity.create("bukkit", this.platform),
+				Player.class, Bukkit.getServer().getWorldContainer().toPath().resolve("plugins", "LockLogin"));
 	}
 
 	/**

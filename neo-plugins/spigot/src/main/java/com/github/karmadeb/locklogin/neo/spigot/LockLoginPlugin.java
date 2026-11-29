@@ -9,6 +9,7 @@ import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerDangerEvent;
 import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerMoveListener;
 import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerRespawnListener;
 import com.github.karmadeb.locklogin.neo.bukkit.limbo.LimboLocation;
+import com.github.karmadeb.locklogin.neo.common.bootstrap.Bootstrap;
 import com.github.karmadeb.locklogin.neo.spigot.event.PlayerSpawnEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -17,80 +18,61 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
-import java.util.logging.Level;
 
-public final class LockLoginPlugin extends JavaPlugin {
+public final class LockLoginPlugin implements Bootstrap {
 
+	private final JavaPlugin plugin;
 	private final BukkitLockLogin api = new BukkitLockLogin("spigot");
 	private final EssentialsLoader loader;
 	private final SpigotDecisions decisions;
 
-	public LockLoginPlugin() {
+	public LockLoginPlugin(final JavaPlugin plugin) {
+		this.plugin = plugin;
+
 		api.registerAsProvider();
-		this.loader = new EssentialsLoader(this);
-		this.decisions = new SpigotDecisions(this);
+		this.loader = new EssentialsLoader(plugin);
+		this.decisions = new SpigotDecisions(plugin);
 	}
 
 	@Override
 	public void onLoad() {
-		LimboLocation.setup();
-
 		api.setStage(Stage.CONFIGURATION);
 		loader.configure();
 	}
 
 	@Override
 	public void onEnable() {
-		api.configurations().configure().thenCompose(_ -> {
-			api.setStage(Stage.DRIVERS);
-			loader.setup();
+		LimboLocation.setup();
+		api.configurations().configure().join();
+		api.localizations().translate().join();
 
-			CompletableFuture<Void> awaiter = new CompletableFuture<>();
+		api.setStage(Stage.DRIVERS);
+		loader.setup();
 
-			// https://www.bukkit.org/threads/solved-run-code-after-all-plugins-enable.16283/
-			Bukkit.getScheduler().scheduleSyncDelayedTask(this, () -> {
-				PersistenceManager<Player> manager = api.persistence();
-				// noinspection ConstantValue
-				if (manager == null) {
-					Bukkit.getPluginManager().disablePlugin(this);
-					awaiter.completeExceptionally(new IllegalStateException("No persistence driver has been configured"));
-					return;
-				}
+		PersistenceManager<Player> persistence = api.persistence();
+		// noinspection ConstantValue
+		if (persistence == null) {
+			Bukkit.getPluginManager().disablePlugin(this.plugin);
+			return;
+		}
 
-				manager.driver().connect().whenComplete((_, subProblem) -> {
-					if (subProblem == null) {
-						awaiter.complete(null);
-						return;
-					}
+		persistence.driver().connect().join();
+		api.setStage(Stage.LOADED);
 
-					awaiter.completeExceptionally(subProblem);
-					api.setStage(Stage.LOADED);
-				});
-			});
+		PluginManager manager = Bukkit.getPluginManager();
 
-			return awaiter;
-		}).thenAccept(_ -> {
-			PluginManager manager = Bukkit.getPluginManager();
+		// TODO: Make this not a hardcoded set
+		manager.registerEvents(new PlayerChatListener(Set.of("login", "register")), this.plugin);
+		manager.registerEvents(new PlayerMoveListener(), this.plugin);
+		manager.registerEvents(new PlayerDangerEvent(this.decisions), this.plugin);
+		manager.registerEvents(new PlayerRespawnListener(), this.plugin);
+		manager.registerEvents(new PlayerSpawnEvent(this.plugin), this.plugin);
 
-			// TODO: Make this not a hardcoded set
-			manager.registerEvents(new PlayerChatListener(Set.of("login", "register")), this);
-			manager.registerEvents(new PlayerMoveListener(), this);
-			manager.registerEvents(new PlayerDangerEvent(this.decisions), this);
-			manager.registerEvents(new PlayerRespawnListener(), this);
-			manager.registerEvents(new PlayerSpawnEvent(this), this);
-
-			loader.postSetup();
-		}).exceptionally(problem -> {
-			this.getLogger().log(Level.SEVERE, problem, () -> "Problem during LockLogin setup");
-			Bukkit.getPluginManager().disablePlugin(this);
-
-			return null;
-		});
+		loader.postSetup();
 	}
 
 	@Override
 	public void onDisable() {
-		HandlerList.unregisterAll(this);
+		HandlerList.unregisterAll(this.plugin);
 	}
 }

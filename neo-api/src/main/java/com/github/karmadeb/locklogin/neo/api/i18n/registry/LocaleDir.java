@@ -250,10 +250,10 @@ public final class LocaleDir {
 			System.arraycopy(route, 0, clone, 1, route.length);
 			clone[0] = "i18n";
 
-			return Path.of("LockLogin", clone);
+			return Path.of("plugins").resolve("LockLogin", clone);
 		}
 
-		return Path.of("LockLogin", "i18n");
+		return Path.of("plugins").resolve("LockLogin", "i18n");
 	}
 
 	/**

@@ -1,0 +1,70 @@
+plugins {
+    alias(libs.plugins.shadow)
+}
+
+group = 'com.github.karmadeb.neo-plugins'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+    maven {
+        name = "spigotmc-repo"
+        url = "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
+    }
+    maven {
+        name = "codemc-nms-repo"
+        url = "https://repo.codemc.io/repository/nms-local/"
+    }
+    mavenLocal()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:6.0.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    //noinspection VulnerableLibrariesLocal
+    compileOnly('org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT')
+    compileOnly(project(':neo-common:bootstrap'))
+
+    implementation(project(':neo-api'))
+    implementation(project(':neo-api-bridge'))
+    implementation(project(':neo-common'))
+    implementation(project(':neo-essentials:auth'))
+    implementation(project(':neo-essentials:crypto'))
+    implementation(project(':neo-essentials:jooq'))
+}
+
+test {
+    useJUnitPlatform()
+}
+
+processResources {
+    filesMatching('plugin.yml') {
+        expand 'pluginVersion': project.version.toString()
+    }
+}
+
+tasks.named('shadowJar') {
+    archiveBaseName = 'locklogin-neo'
+    archiveClassifier = 'spigot'
+    archiveVersion = project.version.toString().toLowerCase()
+
+    dependencies {
+        exclude dependency('org.jooq:.*:.*')
+        exclude dependency('io.r2dbc:.*:.*')
+        exclude dependency('org.reactivestreams:.*:.*')
+    }
+
+    from {
+        project(':neo-plugins:spigot').tasks.shadowJar.archiveFile
+    }
+
+    relocate('org.jooq', 'com.github.karmadeb.locklogin.neo.lib.jooq')
+    relocate('io.r2dbc.spi', 'com.github.karmadeb.locklogin.neo.lib.r2dbc.spi')
+    relocate('org.reactivestreams', 'com.github.karmadeb.locklogin.neo.lib.reactive.streams')
+}
+
+artifacts {
+    archives shadowJar
+}
