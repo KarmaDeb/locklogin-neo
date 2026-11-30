@@ -40,8 +40,8 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 	public void comment(final @NotNull String key, final @NotNull String... comments) {
 		this.resolver.resolveKey(key).ifPresent(node -> node.setBlockComments(
 				Arrays.stream(comments)
-						.map(comment -> comment.startsWith(" ") ? comment :
-								String.format(" %s", comment))
+						.flatMap(String::lines)
+						.map(comment -> comment.startsWith(" ") ? comment : " " + comment)
 						.map(comment -> new CommentLine(null, null, comment, CommentType.BLOCK))
 						.collect(Collectors.toList())
 		));
@@ -175,8 +175,7 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 			writer.accept(child);
 
 			if (node instanceof MappingNode mapping) {
-				ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
-				mapping.getValue().add(new NodeTuple(keyNode, newValue));
+				addIfAbsent(mapping, leafKey(key), newValue);
 			} else if (node instanceof SequenceNode sequence) {
 				sequence.getValue().add(newValue);
 			}
@@ -205,9 +204,7 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 			SequenceNode seq = new SequenceNode(Tag.SEQ, nodes, FlowStyle.BLOCK);
 
 			if (node instanceof MappingNode mapping) {
-				ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
-
-				mapping.getValue().add(new NodeTuple(keyNode, seq));
+				addIfAbsent(mapping, leafKey(key), seq);
 			} else if (node instanceof SequenceNode sequence) {
 				sequence.getValue().add(seq);
 			}
@@ -229,8 +226,7 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 			SequenceNode seq = new SequenceNode(Tag.SEQ, transformed, FlowStyle.BLOCK);
 
 			if (node instanceof MappingNode mapping) {
-				ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
-				mapping.getValue().add(new NodeTuple(keyNode, seq));
+				addIfAbsent(mapping, leafKey(key), seq);
 			} else if (node instanceof SequenceNode sequence) {
 				sequence.getValue().add(seq);
 			}
@@ -252,8 +248,7 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 
 		this.resolver.resolve(key, -1, true).ifPresent(node -> {
 			if (node instanceof MappingNode mapping) {
-				ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
-				mapping.getValue().add(new NodeTuple(keyNode, valueNode));
+				addIfAbsent(mapping, leafKey(key), valueNode);
 			} else if (node instanceof SequenceNode sequence) {
 				if (sequence.getTag().equals(Tag.SET) && sequence.getValue()
 						.stream()
@@ -267,5 +262,20 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 				sequence.getValue().add(valueNode);
 			}
 		});
+	}
+
+	private static String leafKey(final String key) {
+		return key.substring(key.lastIndexOf('.') + 1);
+	}
+
+	private static void addIfAbsent(final MappingNode mapping, final String key, final Node value) {
+		for (NodeTuple tuple : mapping.getValue()) {
+			if (tuple.getKeyNode() instanceof ScalarNode scalar && scalar.getValue().equals(key)) {
+				return;
+			}
+		}
+
+		ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
+		mapping.getValue().add(new NodeTuple(keyNode, value));
 	}
 }

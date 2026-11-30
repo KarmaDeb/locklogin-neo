@@ -72,33 +72,162 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			Relocation.of("reactive.streams", "org{}reactivestreams")
 	);
 
+	public static final Dependency SLF4J_SIMPLE = new Dependency(
+			"SLF4J_SIMPLE",
+            "org{}slf4j",
+			"slf4j-simple",
+			"1.7.36"
+	);
+
+	public static final Dependency SLF4J_API = new Dependency(
+			"SLF4J_API",
+			"org{}slf4j",
+			"slf4j-api",
+			"1.7.36"
+	);
+
+	public static final Dependency APACHE_COMMONS_VALIDATOR = new Dependency(
+			"APACHE_COMMONS_VALIDATOR",
+			"commons-validator",
+			"commons-validator",
+			"1.11.0",
+			Relocation.of("apache.commons.validator", "org{}apache{}commons{}validator")
+	);
+
+	public static final Dependency MYSQL_DRIVER = new Dependency(
+			"MYSQL_DRIVER",
+			"com{}mysql",
+			"mysql-connector-j",
+			"9.3.0",
+			Relocation.of("mysql", "com{}mysql")
+	);
+
+	public static final Dependency MARIADB_DRIVER = new Dependency(
+			"MARIADB_DRIVER",
+            "org{}mariadb{}jdbc",
+			"mariadb-java-client",
+			"3.5.2",
+			Relocation.of("mariadb", "org{}mariadb{}jdbc")
+    );
+
+	public static final Dependency POSTGRESQL_DRIVER = new Dependency(
+			"POSTGRESQL_DRIVER",
+            "org{}postgresql",
+			"postgresql",
+			"42.7.6",
+			Relocation.of("postgresql", "org{}postgresql")
+    );
+
+	public static final Dependency SQLITE_DRIVER = new Dependency(
+			"SQLITE_DRIVER",
+            "org{}xerial",
+			"sqlite-jdbc",
+			"3.49.1.0"
+	);
+
+	public static final Dependency HIKARI = new Dependency(
+			"HIKARI",
+            "com{}zaxxer",
+			"HikariCP",
+			"6.3.0",
+			Relocation.of("hikari", "com{}zaxxer{}hikari")
+    );
+
+	public static final Dependency LIQUIBASE = new Dependency(
+			"LIQUIBASE",
+			"org{}liqui[]base",
+			"liqui[]base-core",
+			"5.0.4",
+			Relocation.of("liqui[]base", "liqui[]base"),
+			Relocation.of("pico[]cli", "pico[]cli"),
+			Relocation.of("commons.io", "org{}apache{}commons{}io"),
+			Relocation.of("commons.lang3", "org{}apache{}commons{}lang3"),
+			Relocation.of("commons.collections4", "org{}apache{}commons{}collections4")
+	);
+
+	public static final Dependency PICOCLI = new Dependency(
+			"PICO[]CLI",
+			"info{}pico[]cli",
+			"pico[]cli",
+			"4.7.6",
+			Relocation.of("pico[]cli", "pico[]cli"),
+			Relocation.of("commons.io", "org{}apache{}commons{}io"),
+			Relocation.of("commons.lang3", "org{}apache{}commons{}lang3"),
+			Relocation.of("commons.collections4", "org{}apache{}commons{}collections4")
+	);
+
+	public static final Dependency APACHE_COMMONS_IO = new Dependency(
+			"APACHE_COMMONS_IO",
+			"commons-io",
+			"commons-io",
+			"2.22.0",
+			Relocation.of("commons.io", "org{}apache{}commons{}io")
+	);
+
+	public static final Dependency APACHE_COMMONS_LANG3 = new Dependency(
+			"APACHE_COMMONS_LANG3",
+			"org{}apache{}commons",
+			"commons-lang3",
+			"3.22.0",
+			Relocation.of("commons.lang3", "org{}apache{}commons{}lang3")
+	);
+
+	public static final Dependency APACHE_COMMONS_COLLECTION4 = new Dependency(
+			"APACHE_COMMONS_COLLECTIONS_4",
+			"org{}apache{}commons",
+			"commons-collections4",
+			"4.6.0",
+			Relocation.of("commons.collections4", "org{}apache{}commons{}collections4")
+	);
+
 	private static final List<Dependency> dependencies = List.of(
 			ASM,
 			ASM_COMMONS,
 			JAR_RELOCATOR,
 			JOOQ,
 			R2DBC,
-			REACTIVE_STREAMS
+			REACTIVE_STREAMS,
+			SLF4J_API,
+			SLF4J_SIMPLE,
+			APACHE_COMMONS_VALIDATOR,
+			MYSQL_DRIVER,
+			MARIADB_DRIVER,
+			POSTGRESQL_DRIVER,
+			SQLITE_DRIVER,
+			HIKARI,
+			LIQUIBASE,
+			PICOCLI,
+			APACHE_COMMONS_IO,
+			APACHE_COMMONS_LANG3,
+			APACHE_COMMONS_COLLECTION4
 	);
 
 	private static final String MAVEN_FORMAT = "%s/%s/%s/%s-%s.jar";
 
 	public Dependency(String name, String group, String artifact, String version, final Relocation... relocations) {
-		String parsedGroup = group.replace("{}", ".");
+		String parsedGroup = group.replace("{}", ".")
+				.replace("[]", "");
+		String parsedArtifact = artifact.replace("{}", ".")
+				.replace("[]", "");
 
 		String source = String.format(MAVEN_FORMAT,
 				rewriteEscaping(parsedGroup).replace(".", "/"),
-				rewriteEscaping(artifact),
+				rewriteEscaping(parsedArtifact),
 				version,
-				rewriteEscaping(artifact),
+				rewriteEscaping(parsedArtifact),
 				version
 		);
 
-		this(name, source, version, downloadChecksum(source), ImmutableList.copyOf(relocations));
+		this(name.replace("{}", ".")
+				.replace("[]", ""), source, version, downloadChecksum(source), ImmutableList.copyOf(relocations));
 	}
 
 	public int ordinal() {
 		return dependencies.indexOf(this);
+	}
+
+	public String getName() {
+		return this.name.toLowerCase().replace("_", " ");
 	}
 
 	public String fileName(String classifier) {
@@ -151,12 +280,13 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 					.header("User-Agent", "LockLoginNeo/1.0").build();
 			try {
 				HttpResponse<String> response = HTTP_CLIENT.send(request, BodyHandlers.ofString(StandardCharsets.UTF_8));
+				String raw = response.body().strip().trim();
+
 				if (response.statusCode() >= 200 && response.statusCode() <= 299) {
-					return HexFormat.of().parseHex(response.body());
+					return HexFormat.of().parseHex(raw);
 				}
 
-				throw new RuntimeException("Failed to fetch " + checksumURI + ". " + response.statusCode() + ": " +
-						response.body());
+				throw new RuntimeException("Failed to fetch " + checksumURI + ". " + response.statusCode() + ": " + raw);
 			} catch (IOException | InterruptedException ex) {
 				ex.printStackTrace();
 			}

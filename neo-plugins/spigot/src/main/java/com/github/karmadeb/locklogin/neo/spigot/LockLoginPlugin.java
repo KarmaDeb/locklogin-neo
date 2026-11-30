@@ -10,6 +10,10 @@ import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerMoveListener;
 import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerRespawnListener;
 import com.github.karmadeb.locklogin.neo.bukkit.limbo.LimboLocation;
 import com.github.karmadeb.locklogin.neo.common.bootstrap.Bootstrap;
+import com.github.karmadeb.locklogin.neo.common.bootstrap.BootstrapLoader;
+import com.github.karmadeb.locklogin.neo.common.bootstrap.dependency.Dependency;
+import com.github.karmadeb.locklogin.neo.common.bootstrap.dependency.manager.DependencyManager;
+import com.github.karmadeb.locklogin.neo.common.bootstrap.dependency.manager.NeoDependencyManager;
 import com.github.karmadeb.locklogin.neo.spigot.event.PlayerSpawnEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -18,16 +22,20 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Set;
+import java.util.concurrent.Executors;
 
 public final class LockLoginPlugin implements Bootstrap {
 
 	private final JavaPlugin plugin;
+	private final BootstrapLoader bootstrapLoader;
+
 	private final BukkitLockLogin api = new BukkitLockLogin("spigot");
 	private final EssentialsLoader loader;
 	private final SpigotDecisions decisions;
 
-	public LockLoginPlugin(final JavaPlugin plugin) {
+	public LockLoginPlugin(final JavaPlugin plugin, final BootstrapLoader loader) {
 		this.plugin = plugin;
+		this.bootstrapLoader = loader;
 
 		api.registerAsProvider();
 		this.loader = new EssentialsLoader(plugin);
@@ -36,6 +44,32 @@ public final class LockLoginPlugin implements Bootstrap {
 
 	@Override
 	public void onLoad() {
+		this.plugin.getLogger().info("Loading LockLogin dependencies, please wait...");
+		try (DependencyManager manager = new NeoDependencyManager(this.plugin.getLogger(),
+				this.bootstrapLoader,
+				Executors.newVirtualThreadPerTaskExecutor())) {
+			manager.loadDependencies(Set.of(
+					Dependency.JOOQ,
+					Dependency.R2DBC,
+					Dependency.REACTIVE_STREAMS,
+					Dependency.SLF4J_API,
+					Dependency.SLF4J_SIMPLE,
+					Dependency.APACHE_COMMONS_VALIDATOR,
+					Dependency.MYSQL_DRIVER,
+					Dependency.MARIADB_DRIVER,
+					Dependency.POSTGRESQL_DRIVER,
+					Dependency.SQLITE_DRIVER,
+					Dependency.HIKARI,
+					Dependency.LIQUIBASE,
+					Dependency.PICOCLI,
+					Dependency.APACHE_COMMONS_IO,
+					Dependency.APACHE_COMMONS_LANG3,
+					Dependency.APACHE_COMMONS_COLLECTION4
+			));
+		} catch (Exception ex) {
+			throw new RuntimeException(ex);
+		}
+
 		api.setStage(Stage.CONFIGURATION);
 		loader.configure();
 	}

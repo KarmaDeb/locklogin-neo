@@ -56,8 +56,7 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 
 		this.resolver.resolve(key, -1, true).ifPresent(node -> {
 			if (node instanceof MappingNode mapping) {
-				ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
-				mapping.getValue().add(new NodeTuple(keyNode, valueNode));
+				addIfAbsent(mapping, leafKey(key), valueNode);
 			} else if (node instanceof SequenceNode sequence) {
 				if (sequence.getTag().equals(Tag.SET) && sequence.getValue()
 						.stream()
@@ -88,8 +87,7 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 			SequenceNode seq = new SequenceNode(Tag.SEQ, transformed, FlowStyle.BLOCK);
 
 			if (node instanceof MappingNode mapping) {
-				ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
-				mapping.getValue().add(new NodeTuple(keyNode, seq));
+				addIfAbsent(mapping, leafKey(key), seq);
 			} else if (node instanceof SequenceNode sequence) {
 				sequence.getValue().add(seq);
 			}
@@ -108,21 +106,15 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 			}
 
 			String key = scalarKey.getValue();
-
-			boolean exists = false;
-			for (NodeTuple targetTuple : target.getValue()) {
-				Node tKey = targetTuple.getKeyNode();
-				if (tKey instanceof ScalarNode tScalar && tScalar.getValue().equals(key)) {
-					exists = true;
-					break;
+			Node valueNode = tuple.getValueNode();
+			NodeTuple existing = findTuple(target, key);
+			if (existing != null) {
+				if (valueNode instanceof MappingNode sourceMapping &&
+					existing.getValueNode() instanceof MappingNode targetMapping) {
+					copyEntries(sourceMapping, targetMapping);
 				}
-			}
-
-			if (exists) {
 				continue;
 			}
-
-			Node valueNode = tuple.getValueNode();
 
 			if (valueNode instanceof MappingNode sourceMapping) {
 				MappingNode newMapping = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.BLOCK);
@@ -184,7 +176,7 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 		}
 	}
 
-	private NodeTuple findTuple(final MappingNode node, final String key) {
+	private static NodeTuple findTuple(final MappingNode node, final String key) {
 		for (NodeTuple tuple : node.getValue()) {
 			if (tuple.getKeyNode() instanceof ScalarNode scalar && scalar.getValue().equals(key)) {
 				return tuple;
@@ -192,5 +184,18 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 		}
 
 		return null;
+	}
+
+	private static String leafKey(final String key) {
+		return key.substring(key.lastIndexOf('.') + 1);
+	}
+
+	private static void addIfAbsent(final MappingNode mapping, final String key, final Node value) {
+		if (findTuple(mapping, key) != null) {
+			return;
+		}
+
+		ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
+		mapping.getValue().add(new NodeTuple(keyNode, value));
 	}
 }

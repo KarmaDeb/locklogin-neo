@@ -4,8 +4,15 @@ import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
 import com.github.karmadeb.locklogin.neo.api.SneakyFunction;
 import com.github.karmadeb.locklogin.neo.api.persistence.driver.PersistenceDriver;
 import com.github.karmadeb.locklogin.neo.api.persistence.exception.UnsupportedDriverException;
+import com.github.karmadeb.locklogin.neo.common.bootstrap.BootstrapLoader;
 import com.github.karmadeb.locklogin.neo.common.jooq.orm.Tables;
 import com.github.karmadeb.locklogin.neo.common.jooq.orm.tables.records.UsersRecord;
+import liquibase.Liquibase;
+import liquibase.Scope;
+import liquibase.database.Database;
+import liquibase.database.DatabaseFactory;
+import liquibase.database.jvm.JdbcConnection;
+import liquibase.resource.ClassLoaderResourceAccessor;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jooq.DSLContext;
@@ -16,16 +23,16 @@ import org.jooq.conf.WriteIfReadonly;
 import org.jooq.impl.DSL;
 
 import javax.sql.DataSource;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 /**
  * The JOOQ driver is the official LockLogin method to deal
@@ -65,14 +72,15 @@ public abstract class JooQDriver implements PersistenceDriver {
 	protected DataSource dataSource;
 	protected DSLContext dslContext;
 
-	private static final Map<SQLDialect, JooQDriver> providers = new ConcurrentHashMap<>();
+	private static final Map<SQLDialect, Supplier<JooQDriver>> providers = new ConcurrentHashMap<>();
+	private static final Map<SQLDialect, JooQDriver> drivers = new ConcurrentHashMap<>();
 
 	/**
 	 * Register a custom driver for the specified SQL dialect
 	 * @param dialect the dialect
 	 * @param driver the driver
 	 */
-	public static void register(final SQLDialect dialect, final JooQDriver driver) {
+	public static void register(final SQLDialect dialect, final Supplier<JooQDriver> driver) {
 		providers.put(dialect, driver);
 	}
 
@@ -82,7 +90,19 @@ public abstract class JooQDriver implements PersistenceDriver {
 	 * @return the dialect driver
 	 */
 	public static Optional<? extends JooQDriver> resolve(final SQLDialect dialect) {
-		JooQDriver driver = providers.get(dialect);
+		JooQDriver driver = drivers.compute(dialect, (_, jqDriver) -> {
+			if (jqDriver != null) {
+				return jqDriver;
+			}
+
+			Supplier<JooQDriver> supplier = providers.get(dialect);
+			if (supplier == null) {
+				return null;
+			}
+
+			return supplier.get();
+		});
+
 		return Optional.ofNullable(driver);
 	}
 
@@ -142,14 +162,39 @@ public abstract class JooQDriver implements PersistenceDriver {
 				return existing;
 			}
 
+			BootstrapLoader bootstrap = (BootstrapLoader) this.getClass().getClassLoader();
 			if (connectTaskRef.compareAndSet(existing, newTask)) {
 				SQL_ASYNC_EXECUTOR.submit(() -> {
 					try {
+						Path bootstrapJar = Path.of(bootstrap.getURLs()[0].toURI());
 						DataSource source = configure();
+
+						Scope.child(Map.of(Scope.Attr.classLoader.name(), bootstrap), () -> {
+							Connection connection = source.getConnection();
+							JdbcConnection jdbc = new JdbcConnection(connection);
+							Database database = DatabaseFactory.getInstance()
+									.findCorrectDatabaseImplementation(jdbc);
+							Liquibase liquibase = new Liquibase(
+									"db/changelog/db-changelog-master.xml",
+									new ClassLoaderResourceAccessor(bootstrap),
+									database);
+
+							try {
+								liquibase.update();
+							} finally {
+								liquibase.close();
+								jdbc.close();
+								connection.close();
+							}
+						});
+
 						this.dataSource = source;
 
-						this.dslContext = DSL.using(source, this.dialect);
-						this.dslContext.createTableIfNotExists(Tables.USERS).execute();
+						Settings settings = new Settings()
+								.withRenderSchema(false);
+
+						this.dslContext = DSL.using(source, this.dialect, settings);
+						// this.dslContext.createTableIfNotExists(Tables.USERS).columns(Tables.USERS.fields()).execute();
 
 						newTask.complete(source);
 					} catch (Throwable ex) {

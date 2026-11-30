@@ -73,23 +73,21 @@ public final class NodeResolver {
 		iter:
 		for (int i = 0; i < (parts.length + level); i++) {
 			String part = parts[i];
-
 			if (!keyBuilder.isEmpty()) {
 				keyBuilder.append(".");
 			}
-
 			keyBuilder.append(part);
-			String tmpKey = keyBuilder.toString();
 
 			if (node instanceof MappingNode mapping) {
-				for (NodeTuple tuple : mapping.getValue()) {
-					Node keyNode = tuple.getKeyNode();
-					if (keyNode instanceof ScalarNode scalar && scalar.getValue().equals(tmpKey)) {
-						node = tuple.getValueNode();
-						lastTuple = tuple;
+				NodeTuple tuple = findTuple(mapping, part);
+				if (tuple == null && !keyBuilder.toString().equals(part)) {
+					tuple = findTuple(mapping, keyBuilder.toString());
+				}
+				if (tuple != null) {
+					node = tuple.getValueNode();
+					lastTuple = tuple;
 
-						continue iter;
-					}
+					continue iter;
 				}
 			}
 
@@ -98,7 +96,7 @@ public final class NodeResolver {
 				if (node instanceof MappingNode mapping) {
 					List<NodeTuple> tuples = mapping.getValue();
 
-					ScalarNode keyScalar = new ScalarNode(Tag.STR, key, null, null,
+					ScalarNode keyScalar = new ScalarNode(Tag.STR, part, null, null,
 							ScalarStyle.PLAIN);
 					NodeTuple newTuple = new NodeTuple(keyScalar, newNode);
 					tuples.add(newTuple);
@@ -118,5 +116,16 @@ public final class NodeResolver {
 		}
 
 		return new Result(node, lastTuple);
+	}
+
+	private NodeTuple findTuple(final MappingNode mapping, final String key) {
+		for (NodeTuple tuple : mapping.getValue()) {
+			Node keyNode = tuple.getKeyNode();
+			if (keyNode instanceof ScalarNode scalar && scalar.getValue().equals(key)) {
+				return tuple;
+			}
+		}
+
+		return null;
 	}
 }

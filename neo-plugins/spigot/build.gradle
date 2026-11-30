@@ -1,4 +1,5 @@
 plugins {
+    id 'java'
     alias(libs.plugins.shadow)
 }
 
@@ -6,7 +7,6 @@ group = 'com.github.karmadeb.neo-plugins'
 version = '1.0-SNAPSHOT'
 
 repositories {
-    mavenCentral()
     maven {
         name = "spigotmc-repo"
         url = "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
@@ -19,19 +19,15 @@ repositories {
 }
 
 dependencies {
-    testImplementation platform('org.junit:junit-bom:6.0.0')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
     //noinspection VulnerableLibrariesLocal
     compileOnly('org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT')
     compileOnly(project(':neo-common:bootstrap'))
 
     implementation(project(':neo-bases:bukkit'))
-}
 
-test {
-    useJUnitPlatform()
+    implementation(project(':neo-essentials:auth'))
+    implementation(project(':neo-essentials:crypto'))
+    implementation(project(':neo-essentials:jooq'))
 }
 
 tasks.named('shadowJar') {
@@ -45,6 +41,22 @@ tasks.named('shadowJar') {
         exclude dependency('io.r2dbc:.*:.*')
         exclude dependency('org.reactivestreams:.*:.*')
     }
+
+    relocate('org.jooq', 'com.github.karmadeb.locklogin.neo.lib.jooq')
+    relocate('io.r2dbc.spi', 'com.github.karmadeb.locklogin.neo.lib.r2dbc.spi')
+    relocate('org.reactivestreams', 'com.github.karmadeb.locklogin.neo.lib.reactive.streams')
+    relocate('org.apache.commons.validator', 'com.github.karmadeb.locklogin.neo.lib.apache.commons.validator')
+
+    relocate('com.mysql', 'com.github.karmadeb.locklogin.neo.lib.mysql')
+    relocate('org.mariadb.jdbc', 'com.github.karmadeb.locklogin.neo.lib.mariadb')
+    relocate('org.postgresql', 'com.github.karmadeb.locklogin.neo.lib.postgresql')
+    relocate('com.zaxxer.hikari', 'com.github.karmadeb.locklogin.neo.lib.hikari')
+
+    relocate('liquibase', 'com.github.karmadeb.locklogin.neo.lib.liquibase')
+    relocate('picocli', 'com.github.karmadeb.locklogin.neo.lib.picocli')
+    relocate('org.apache.commons.io', 'com.github.karmadeb.locklogin.neo.lib.commons.io')
+    relocate('org.apache.commons.lang3', 'com.github.karmadeb.locklogin.neo.lib.commons.lang3')
+    relocate('org.apache.commons.collections4', 'com.github.karmadeb.locklogin.neo.lib.commons.collections4')
 }
 
 artifacts {

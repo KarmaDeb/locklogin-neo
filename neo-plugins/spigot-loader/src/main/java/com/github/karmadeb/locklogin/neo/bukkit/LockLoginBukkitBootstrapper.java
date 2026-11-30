@@ -27,15 +27,8 @@ public final class LockLoginBukkitBootstrapper extends JavaPlugin {
 
 	@Override
 	public void onLoad() {
-		try (DependencyManager manager = new NeoDependencyManager(this.loader, Executors.newVirtualThreadPerTaskExecutor())) {
-			manager.loadDependencies(Set.of(
-					Dependency.JOOQ,
-					Dependency.R2DBC,
-					Dependency.REACTIVE_STREAMS
-			));
-		} catch (Exception ex) {
-			throw new RuntimeException(ex);
-		}
+		System.setProperty("org." + "jooq.no-logo", "true");
+		System.setProperty("org." + "jooq.no-tips", "true");
 
 		this.plugin.onLoad();
 	}

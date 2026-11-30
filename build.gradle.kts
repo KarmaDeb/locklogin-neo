@@ -20,28 +20,35 @@ tasks.test {
 }
 
 subprojects {
-    apply {
-        plugin("java")
+    repositories {
+        mavenCentral()
     }
 
-    if (project.name != "neo-api") {
+    pluginManager.withPlugin("java") {
         dependencies {
-            compileOnly(project(":neo-api"))
-            testImplementation(project(":neo-api"))
-        }
-    }
+            testImplementation(platform("org.junit:junit-bom:6.0.0"))
+            testImplementation("org.junit.jupiter:junit-jupiter")
+            testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    if (project.name != "neo-api" && project.name != "neo-api-bridge") {
-        dependencies {
-            compileOnly(project(":neo-api-bridge"))
-            testImplementation(project(":neo-api-bridge"))
-        }
-    }
+            if (project.name != "neo-api") {
+                compileOnly(project(":neo-api"))
+                testImplementation(project(":neo-api"))
+            }
 
-    dependencies {
-        compileOnly("org.jetbrains:annotations:26.0.2")
-        compileOnly("com.google.guava:guava:33.8.0-jre")
-        compileOnly("com.google.code.gson:gson:2.15.0")
+            if (project.name != "neo-api" && project.name != "neo-api-bridge") {
+                compileOnly(project(":neo-api-bridge"))
+                testImplementation(project(":neo-api-bridge"))
+            }
+
+            compileOnly("org.jetbrains:annotations:26.0.2")
+            compileOnly("com.google.guava:guava:33.8.0-jre")
+            compileOnly("com.google.code.gson:gson:2.15.0")
+            compileOnly("org.slf4j:slf4j-api:1.7.36")
+        }
+
+        tasks.withType<Test>().configureEach {
+            useJUnitPlatform()
+        }
     }
 }
 

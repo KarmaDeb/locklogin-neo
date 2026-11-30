@@ -29,16 +29,16 @@ public final class JooQEntrypoint {
 		SQLConfiguration configuration = api.configurations().part(ConfigFile.PLUGIN_CONFIG, SQLConfiguration.class)
 				.orElseThrow();
 
-		JooQDriver.register(SQLDialect.SQLITE, new SQLiteDriver(configuration));
-		JooQDriver.register(SQLDialect.POSTGRES, new PostgresDriver(configuration));
-		JooQDriver.register(SQLDialect.MYSQL, new MySQLDriver(configuration));
-		JooQDriver.register(SQLDialect.MARIADB, new MariaDBDriver(configuration));
+		JooQDriver.register(SQLDialect.SQLITE, () -> new SQLiteDriver(configuration));
+		JooQDriver.register(SQLDialect.POSTGRES, () -> new PostgresDriver(configuration));
+		JooQDriver.register(SQLDialect.MYSQL, () -> new MySQLDriver(configuration));
+		JooQDriver.register(SQLDialect.MARIADB, () -> new MariaDBDriver(configuration));
 
 		JooQDriver driver = JooQDriver.resolve(configuration.dialect())
 				.orElseThrow(() -> new NoSuchElementException("Driver not supported: " + configuration.dialect()));
 
 		NamespacedIdentity id = api.platform().id();
-		PersistenceManager manager = switch (id.resource()) {
+		PersistenceManager manager = switch (id.namespace()) {
 			case "bukkit" -> new JooQBukkitPersistence(driver);
 			case "proxy" -> {
 				switch (id.resource()) {

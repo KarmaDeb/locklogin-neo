@@ -19,9 +19,12 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
+import java.util.logging.Logger;
 
+@SuppressWarnings("LoggingSimilarMessage")
 public final class NeoDependencyManager implements DependencyManager {
 
+	private final Logger logger;
 	private final DependencyRegistry registry;
 	private final Path cacheDirectory;
 	private final BootstrapLoader classPathAppender;
@@ -32,7 +35,8 @@ public final class NeoDependencyManager implements DependencyManager {
 	private final Map<ImmutableSet<Dependency>, IsolatedClassLoader> loaders = new HashMap<>();
 	private Relocator relocationHandler = null;
 
-	public NeoDependencyManager(final BootstrapLoader loader, final Executor executor) {
+	public NeoDependencyManager(final Logger logger, final BootstrapLoader loader, final Executor executor) {
+		this.logger = logger;
 		this.registry = new DependencyRegistry();
 		this.cacheDirectory = setupCacheDirectory();
 		this.classPathAppender = loader;
@@ -86,7 +90,11 @@ public final class NeoDependencyManager implements DependencyManager {
 		CountDownLatch latch = new CountDownLatch(dependencies.size());
 
 		for (Dependency dependency : dependencies) {
+			logger.info(String.format("Loading dependency %s", dependency.getName()));
+
 			if (this.loaded.containsKey(dependency)) {
+				logger.info(String.format("Dependency %s loaded successfully", dependency.getName()));
+
 				latch.countDown();
 				continue;
 			}
@@ -94,8 +102,9 @@ public final class NeoDependencyManager implements DependencyManager {
 			this.loadingExecutor.execute(() -> {
 				try {
 					loadDependency(dependency);
+					logger.info(String.format("Dependency %s loaded successfully", dependency.getName()));
 				} catch (Throwable e) {
-					new RuntimeException("Unable to load dependency " + dependency.name(), e).printStackTrace();
+					new RuntimeException("Unable to load dependency " + dependency.getName(), e).printStackTrace();
 				} finally {
 					latch.countDown();
 				}
@@ -111,6 +120,7 @@ public final class NeoDependencyManager implements DependencyManager {
 
 	private void loadDependency(Dependency dependency) throws Exception {
 		if (this.loaded.containsKey(dependency)) {
+			logger.info(String.format("Dependency %s loaded successfully", dependency.getName()));
 			return;
 		}
 
@@ -118,6 +128,7 @@ public final class NeoDependencyManager implements DependencyManager {
 		this.loaded.put(dependency, file);
 
 		if (this.classPathAppender != null && this.registry.shouldAutoLoad(dependency)) {
+			logger.info(String.format("Injecting %s into loader bootstrap", dependency.getName()));
 			this.classPathAppender.append(file);
 		}
 	}
@@ -128,10 +139,14 @@ public final class NeoDependencyManager implements DependencyManager {
 			return file;
 		}
 
+		logger.info(String.format("Dependency %s not found, downloading artifacts...", dependency.getName()));
 		DownloadException lastError = null;
 		for (Repository repo : this.repositories) {
 			try {
 				repo.download(dependency, file);
+				logger.info(String.format("Dependency %s was downloaded successfully from \"%s\"", dependency.getName(),
+						repo.name().toLowerCase().replace("_", " ")));
+
 				return file;
 			} catch (DownloadException e) {
 				lastError = e;
@@ -156,6 +171,7 @@ public final class NeoDependencyManager implements DependencyManager {
 			return remappedFile;
 		}
 
+		logger.info(String.format("Dependency %s remapped successfully", dependency.getName()));
 		getRelocationHandler().remap(normalFile, remappedFile, rules);
 		return remappedFile;
 	}
