@@ -22,10 +22,10 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.logging.Logger;
 
+@SuppressWarnings("LoggingSimilarMessage")
 public final class NeoDependencyManager implements DependencyManager {
 
-	private static final Logger LOGGER = Logger.getLogger("LockLogin");
-
+	private final Logger logger;
 	private final DependencyRegistry registry;
 	private final Path cacheDirectory;
 	private final BootstrapLoader classPathAppender;
@@ -36,7 +36,8 @@ public final class NeoDependencyManager implements DependencyManager {
 	private final Map<ImmutableSet<Dependency>, IsolatedClassLoader> loaders = new HashMap<>();
 	private Relocator relocationHandler = null;
 
-	public NeoDependencyManager(final BootstrapLoader loader, final Executor executor) {
+	public NeoDependencyManager(final Logger logger, final BootstrapLoader loader, final Executor executor) {
+		this.logger = logger;
 		this.registry = new DependencyRegistry();
 		this.cacheDirectory = setupCacheDirectory();
 		this.classPathAppender = loader;
@@ -57,7 +58,7 @@ public final class NeoDependencyManager implements DependencyManager {
 
 		for (Dependency dependency : dependencies) {
 			if (!this.loaded.containsKey(dependency)) {
-				throw new IllegalStateException("Dependency " + dependency + " is not loaded.");
+				throw new IllegalStateException("Dependency " + dependency.getName() + " is not loaded.");
 			}
 		}
 
@@ -90,16 +91,19 @@ public final class NeoDependencyManager implements DependencyManager {
 
 		RuntimeException group = new RuntimeException("Failed to load some dependencies");
 		for (Dependency dependency : dependencies) {
+			logger.info(String.format("Loading dependency %s", dependency.getName()));
+
 			if (this.loaded.containsKey(dependency)) {
+				logger.info(String.format("Dependency %s loaded successfully", dependency.getName()));
+
 				latch.countDown();
 				continue;
 			}
 
 			this.loadingExecutor.execute(() -> {
 				try {
-					LOGGER.info("Loading dependency " + dependency.name());
 					loadDependency(dependency);
-					LOGGER.info("Successfully loaded dependency " + dependency.name());
+					logger.info(String.format("Dependency %s loaded successfully", dependency.getName()));
 				} catch (Throwable e) {
 					group.addSuppressed(new RuntimeException("Unable to load dependency " + dependency.name(), e));
 				} finally {
@@ -120,6 +124,7 @@ public final class NeoDependencyManager implements DependencyManager {
 
 	private void loadDependency(Dependency dependency) throws Exception {
 		if (this.loaded.containsKey(dependency)) {
+			logger.info(String.format("Dependency %s loaded successfully", dependency.getName()));
 			return;
 		}
 
@@ -127,7 +132,7 @@ public final class NeoDependencyManager implements DependencyManager {
 		this.loaded.put(dependency, file);
 
 		if (this.classPathAppender != null && this.registry.shouldAutoLoad(dependency)) {
-    		LOGGER.info("Injecting dependency " + dependency.name() + " (" + file.getFileName() + ") into classpath");
+			logger.info(String.format("Injecting %s into loader bootstrap", dependency.getName()));
 			this.classPathAppender.append(file);
 		}
 	}
@@ -146,12 +151,15 @@ public final class NeoDependencyManager implements DependencyManager {
 			}
 		}
 
-		LOGGER.info("Dependency " + dependency.name() + " not found locally or is outdated. Downloading");
+		logger.info(String.format("Dependency %s not found locally or is outdated. Downloading",
+				dependency.getName()));
 		DownloadException lastError = null;
 		for (Repository repo : this.repositories) {
 			try {
 				repo.download(dependency, file);
-				LOGGER.info("Downloaded dependency " + dependency.name() + " from " + repo.name());
+				logger.info(String.format("Dependency %s was downloaded successfully from \"%s\"", dependency.getName(),
+						repo.name().toLowerCase().replace("_", " ")));
+
 				return file;
 			} catch (DownloadException e) {
 				lastError = e;
@@ -176,6 +184,7 @@ public final class NeoDependencyManager implements DependencyManager {
 			return remappedFile;
 		}
 
+		logger.info(String.format("Dependency %s remapped successfully", dependency.getName()));
 		getRelocationHandler().remap(normalFile, remappedFile, rules);
 		return remappedFile;
 	}

@@ -26,19 +26,28 @@ public final class LockLoginBukkitBootstrapper extends JavaPlugin {
 
 	@Override
 	public void onLoad() {
-		try (DependencyManager manager = new NeoDependencyManager(this.loader, Executors.newVirtualThreadPerTaskExecutor())) {
-			manager.loadDependencies(Set.of(
-					Dependency.DRIVER_POSTGRESQL,
-					Dependency.DRIVER_MARIADB,
-					Dependency.DRIVER_MYSQL,
-					Dependency.DRIVER_SQLITE,
+		System.setProperty("org." + "jooq.no-logo", "true");
+		System.setProperty("org." + "jooq.no-tips", "true");
 
-					Dependency.BOUNCY_CASTLE_PROVIDER,
-					Dependency.BOUNCY_CASTLE_TLS,
-					Dependency.APACHE_COMMONS_VALIDATOR,
+		try (DependencyManager manager = new NeoDependencyManager(this.getLogger(), this.loader,
+				Executors.newVirtualThreadPerTaskExecutor())) {
+			manager.loadDependencies(Set.of(
 					Dependency.JOOQ,
 					Dependency.R2DBC,
 					Dependency.REACTIVE_STREAMS,
+					Dependency.SLF4J_API,
+					Dependency.SLF4J_SIMPLE,
+					Dependency.DRIVER_MYSQL,
+					Dependency.DRIVER_MARIADB,
+					Dependency.DRIVER_POSTGRESQL,
+					Dependency.DRIVER_SQLITE,
+					Dependency.HIKARI,
+					Dependency.LIQUIBASE,
+					Dependency.PICOCLI,
+					Dependency.APACHE_COMMONS_VALIDATOR,
+					Dependency.APACHE_COMMONS_IO,
+					Dependency.APACHE_COMMONS_LANG3,
+					Dependency.APACHE_COMMONS_COLLECTION4,
 					Dependency.ADVENTURE_API,
 					Dependency.ADVENTURE_PLATFORM_API,
 					Dependency.ADVENTURE_PLATFORM_FACET,

@@ -11,7 +11,7 @@ import com.github.karmadeb.locklogin.neo.api.i18n.bundle.LocaleBundle;
 import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleDir;
 import com.github.karmadeb.locklogin.neo.common.config.registry.ConfigurationRegistry;
 import com.github.karmadeb.locklogin.neo.common.i18n.LocalizationRegistry;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -128,7 +128,7 @@ class YamlFileGenerationTest {
 		LocalizationRegistry registry = new LocalizationRegistry();
 		registry.append(dir, new Localization() {
 			@Override
-			public void init(final @NonNull LocaleBundle bundle) {
+			public void init(final @NotNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("authentication.login.success", "Welcome, {user}!");
 				bundle.writer(Locale.ENGLISH).write("authentication.login.errors", List.of("Invalid password", "Account locked"));
 				bundle.writer(Locale.FRENCH).write("authentication.login.success", "Bienvenue, {user} !");
@@ -161,7 +161,7 @@ class YamlFileGenerationTest {
 		LocalizationRegistry registry = new LocalizationRegistry();
 		registry.append(dir, new Localization() {
 			@Override
-			public void init(final @NonNull LocaleBundle bundle) {
+			public void init(final @NotNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("recovered", "yes");
 			}
 		});
@@ -174,12 +174,12 @@ class YamlFileGenerationTest {
 	private static ConfigPart configPart(final ConfigPath path, final Consumer<ConfigWriter> schema) {
 		return new ConfigPart() {
 			@Override
-			public @NonNull ConfigPath path() {
+			public @NotNull ConfigPath path() {
 				return path;
 			}
 
 			@Override
-			public void init(final @NonNull ConfigReader reader, final @NonNull ConfigWriter writer) {
+			public void init(final @NotNull ConfigReader reader, final @NotNull ConfigWriter writer) {
 				schema.accept(writer);
 			}
 		};

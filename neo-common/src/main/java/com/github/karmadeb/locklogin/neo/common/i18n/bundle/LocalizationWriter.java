@@ -3,7 +3,6 @@ package com.github.karmadeb.locklogin.neo.common.i18n.bundle;
 import com.github.karmadeb.locklogin.neo.api.i18n.bundle.LocaleWriter;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
 import org.yaml.snakeyaml.DumperOptions.FlowStyle;
 import org.yaml.snakeyaml.DumperOptions.ScalarStyle;
 import org.yaml.snakeyaml.nodes.*;
@@ -23,7 +22,7 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 	 *
 	 * @param key the localization key
 	 */
-	@NonNull
+	@NotNull
 	@Override
 	public LocalizationWriter unset(final @NotNull String key) {
 		Optional<Node> parent = this.resolver.resolve(key, -1, false);
@@ -42,7 +41,7 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 	 * @param key    the localization key
 	 * @param phrase the localization value
 	 */
-	@NonNull
+	@NotNull
 	@Override
 	public LocalizationWriter write(final @NotNull String key, final @NotNull String phrase) {
 		if (this.resolver.resolve(key).isPresent()) {
@@ -78,7 +77,7 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 	 * @param key     the localization key
 	 * @param phrases the localization values
 	 */
-	@NonNull
+	@NotNull
 	@Override
 	public LocalizationWriter write(final @NotNull String key, final @NotNull Collection<String> phrases) {
 		if (this.resolver.resolve(key).isPresent()) {

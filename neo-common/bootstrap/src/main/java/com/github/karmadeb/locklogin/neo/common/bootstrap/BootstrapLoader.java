@@ -98,7 +98,7 @@ public final class BootstrapLoader extends URLClassLoader {
 
 		Path path;
 		try {
-			path = Files.createTempFile("locklogin-neo", ".bootstrap");
+			path = Files.createTempFile("locklogin-neo", ".bootstrap.jar");
 		} catch (IOException e) {
 			throw new BootstrapException("Unable to create a temporary file", e);
 		}

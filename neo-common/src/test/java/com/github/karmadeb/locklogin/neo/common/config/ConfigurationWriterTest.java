@@ -110,32 +110,30 @@ class ConfigurationWriterTest {
 		assertEquals(false, result.get());
 	}
 
-	// --- Overwrite tests (adds duplicate tuple, resolve returns first match) ---
+	// --- Repeated write tests ---
 
 	@Test
-	void writeString_addsDuplicateTuple() {
+	void writeString_doesNotAddDuplicateTuple() {
 		ConfigurationWriter writer = createWriter();
 		writer.writeString("name", "First");
 		writer.writeString("name", "Second");
 
-		// resolve() finds the first matching tuple, so getString returns the first value
 		Optional<String> result = writer.getString("name");
 		assertTrue(result.isPresent());
-		assertEquals("First", result.get());
-
-		// Both tuples exist in the mapping node
-		assertEquals(2, writer.yaml().getValue().size());
+		assertEquals("Second", result.get());
+		assertEquals(1, writer.yaml().getValue().size());
 	}
 
 	@Test
-	void writeInt_addsDuplicateTuple() {
+	void writeInt_doesNotAddDuplicateTuple() {
 		ConfigurationWriter writer = createWriter();
 		writer.writeInt("count", 1);
 		writer.writeInt("count", 2);
 
 		Optional<Integer> result = writer.getInt("count");
 		assertTrue(result.isPresent());
-		assertEquals(1, result.get());
+		assertEquals(2, result.get());
+		assertEquals(1, writer.yaml().getValue().size());
 	}
 
 	// --- has() tests ---

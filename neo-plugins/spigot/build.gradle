@@ -11,10 +11,6 @@ repositories {
 }
 
 dependencies {
-    testImplementation platform('org.junit:junit-bom:6.0.0')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
     //noinspection VulnerableLibrariesLocal
     compileOnly(project(':neo-common:bootstrap'))
     implementation(project(':neo-bases:bukkit'))
@@ -43,13 +39,23 @@ tasks.named('shadowJar') {
         exclude dependency('com.github.karmadeb.neo-common:bootstrap:.*')
     }
 
-    relocate('io.github.milkdrinkers.javasemver', 'com.github.karmadeb.locklogin.neo.lib.javasemver')
     relocate('org.jooq', 'com.github.karmadeb.locklogin.neo.lib.jooq')
     relocate('io.r2dbc.spi', 'com.github.karmadeb.locklogin.neo.lib.r2dbc.spi')
     relocate('org.reactivestreams', 'com.github.karmadeb.locklogin.neo.lib.reactive.streams')
+
+    relocate('com.zaxxer.hikari', 'com.github.karmadeb.locklogin.neo.lib.hikari')
+
+    relocate('liquibase', 'com.github.karmadeb.locklogin.neo.lib.liquibase')
+    relocate('picocli', 'com.github.karmadeb.locklogin.neo.lib.picocli')
+    relocate('org.apache.commons.io', 'com.github.karmadeb.locklogin.neo.lib.commons.io')
+    relocate('org.apache.commons.lang3', 'com.github.karmadeb.locklogin.neo.lib.commons.lang3')
+    relocate('org.apache.commons.collections4', 'com.github.karmadeb.locklogin.neo.lib.commons.collections4')
+    relocate('org.apache.commons.validator', 'com.github.karmadeb.locklogin.neo.lib.commons.validator')
+
+    relocate('io.github.milkdrinkers.javasemver', 'com.github.karmadeb.locklogin.neo.lib.javasemver')
     relocate('net.kyori', 'com.github.karmadeb.locklogin.neo.lib.kyori')
     relocate('me.lucko.commodore', 'com.github.karmadeb.locklogin.neo.lib.commodore')
-    relocate('org.apache.commons.validator', 'com.github.karmadeb.locklogin.neo.lib.validator')
+
 }
 
 artifacts {

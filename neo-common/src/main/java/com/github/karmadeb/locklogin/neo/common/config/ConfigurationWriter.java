@@ -248,16 +248,29 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 	}
 
 	protected void writeScalar(final String key, final String value, final Tag tag, final ScalarStyle style) {
-		if (this.hasExistingDottedKey(key)) {
-			return;
-		}
-
 		ScalarNode valueNode = new ScalarNode(tag, value, null, null, style);
 
 		this.resolver.resolve(key, -1, true).ifPresent(node -> {
 			if (node instanceof MappingNode mapping) {
-				ScalarNode keyNode = new ScalarNode(Tag.STR, leafKey(key), null, null, ScalarStyle.PLAIN);
-				mapping.getValue().add(new NodeTuple(keyNode, valueNode));
+				String leafKey = leafKey(key);
+				List<NodeTuple> tuples = mapping.getValue();
+				int existingIndex = -1;
+				for (int i = 0; i < tuples.size(); i++) {
+					NodeTuple tuple = tuples.get(i);
+					if (tuple.getKeyNode() instanceof ScalarNode scalar && scalar.getValue().equals(leafKey)) {
+						if (existingIndex < 0) {
+							existingIndex = i;
+							tuples.set(i, new NodeTuple(tuple.getKeyNode(), valueNode));
+						} else {
+							tuples.remove(i--);
+						}
+					}
+				}
+
+				if (existingIndex < 0) {
+					ScalarNode keyNode = new ScalarNode(Tag.STR, leafKey, null, null, ScalarStyle.PLAIN);
+					tuples.add(new NodeTuple(keyNode, valueNode));
+				}
 			} else if (node instanceof SequenceNode sequence) {
 				if (sequence.getTag().equals(Tag.SET) && sequence.getValue()
 						.stream()
