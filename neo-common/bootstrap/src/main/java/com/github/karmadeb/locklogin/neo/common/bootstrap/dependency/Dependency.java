@@ -72,13 +72,40 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			Relocation.of("reactive.streams", "org{}reactivestreams")
 	);
 
+	public static final Dependency ADVENTURE_API = new Dependency(
+			"ADVENTURE_API",
+			"me.lucko",
+			"adventure-api",
+			"4.21.0",
+			Relocation.of("adventure", "net{}kyori{}adventure")
+	);
+
+	public static final Dependency ADVENTURE_PLATFORM_BUKKIT = new Dependency(
+			"ADVENTURE_API",
+			"me.lucko",
+			"adventure-platform-bukkit",
+			"4.21.0",
+			Relocation.of("adventure", "net{}kyori{}adventure")
+	);
+
+	public static final Dependency ADVENTURE_PLATFORM_BUNGEE = new Dependency(
+			"ADVENTURE_API",
+			"me.lucko",
+			"adventure-platform-bungeecord",
+			"4.21.0",
+			Relocation.of("adventure", "net{}kyori{}adventure")
+	);
+
 	private static final List<Dependency> dependencies = List.of(
 			ASM,
 			ASM_COMMONS,
 			JAR_RELOCATOR,
 			JOOQ,
 			R2DBC,
-			REACTIVE_STREAMS
+			REACTIVE_STREAMS,
+			ADVENTURE_API,
+			ADVENTURE_PLATFORM_BUKKIT,
+			ADVENTURE_PLATFORM_BUNGEE
 	);
 
 	private static final String MAVEN_FORMAT = "%s/%s/%s/%s-%s.jar";

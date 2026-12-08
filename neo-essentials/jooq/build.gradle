@@ -3,7 +3,6 @@ import nu.studer.gradle.jooq.JooqEdition
 plugins {
     id 'java'
     id('nu.studer.jooq') version '10.2.1'
-    alias(libs.plugins.shadow)
 }
 
 group = 'com.github.karmadeb.neo-essentials'
@@ -85,10 +84,4 @@ jooq {
             }
         }
     }
-}
-
-tasks.named('shadowJar') {
-    relocate('org.jooq', 'com.github.karmadeb.locklogin.neo.lib.jooq')
-    relocate('io.r2dbc.spi', 'com.github.karmadeb.locklogin.neo.lib.r2dbc.spi')
-    relocate('org.reactivestreams', 'com.github.karmadeb.locklogin.neo.lib.reactive.streams')
 }

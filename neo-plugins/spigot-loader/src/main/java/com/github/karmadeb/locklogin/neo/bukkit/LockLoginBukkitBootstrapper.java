@@ -31,7 +31,9 @@ public final class LockLoginBukkitBootstrapper extends JavaPlugin {
 			manager.loadDependencies(Set.of(
 					Dependency.JOOQ,
 					Dependency.R2DBC,
-					Dependency.REACTIVE_STREAMS
+					Dependency.REACTIVE_STREAMS,
+					Dependency.ADVENTURE_API,
+					Dependency.ADVENTURE_PLATFORM_BUKKIT
 			));
 		} catch (Exception ex) {
 			throw new RuntimeException(ex);

@@ -21,7 +21,7 @@ dependencies {
             compileOnly(project(':neo-common'))
             compileOnly(project(':neo-essentials:auth'))
             compileOnly(project(':neo-essentials:crypto'))
-            compileOnly(project(path: ':neo-essentials:jooq', configuration: 'shadow'))
+            compileOnly(project(':neo-essentials:jooq'))
         }
     }
 }
