@@ -60,6 +60,9 @@ public final class Phrase {
 
 	private record KeyScanner(char[] input) {
 
+		private static final char PLACEHOLDER_OPEN = '<';
+		private static final char PLACEHOLDER_CLOSE = '>';
+
 		public KeyScanner(final String input) {
 			this(input.toCharArray());
 		}
@@ -83,7 +86,7 @@ public final class Phrase {
 					}
 
 					int openBraceCount = 0;
-					while (i < this.input.length && this.input[i] == '{') {
+					while (i < this.input.length && this.input[i] == PLACEHOLDER_OPEN) {
 						openBraceCount++;
 						i++;
 					}
@@ -94,9 +97,9 @@ public final class Phrase {
 
 					int keyStart = i;
 					while (i < this.input.length) {
-						if (this.input[i] == '}') {
+						if (this.input[i] == PLACEHOLDER_CLOSE) {
 							int closeBraceCount = 0;
-							while (i < this.input.length && this.input[i] == '}') {
+							while (i < this.input.length && this.input[i] == PLACEHOLDER_CLOSE) {
 								closeBraceCount++;
 								i++;
 							}
@@ -106,7 +109,7 @@ public final class Phrase {
 								placeholders.add(key);
 							}
 							break;
-						} else if (this.input[i] == '{') {
+						} else if (this.input[i] == PLACEHOLDER_OPEN) {
 							break;
 						}
 

@@ -81,7 +81,7 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 	);
 
 	public static final Dependency ADVENTURE_PLATFORM_BUKKIT = new Dependency(
-			"ADVENTURE_API",
+			"ADVENTURE_PLATFORM_BUKKIT",
 			"me.lucko",
 			"adventure-platform-bukkit",
 			"4.4.0",
@@ -89,10 +89,10 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 	);
 
 	public static final Dependency ADVENTURE_PLATFORM_BUNGEE = new Dependency(
-			"ADVENTURE_API",
+			"ADVENTURE_PLATFORM_BUNGEE",
 			"me.lucko",
 			"adventure-platform-bungeecord",
-			"4.4.0",
+			"4.4.1",
 			Relocation.of("adventure", "net{}kyori{}adventure")
 	);
 

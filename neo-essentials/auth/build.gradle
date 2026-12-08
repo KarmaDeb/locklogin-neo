@@ -16,8 +16,6 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     compileOnly(project(':neo-essentials:crypto'))
-    //noinspection VulnerableLibrariesLocal
-    compileOnly('org.bukkit:bukkit:26.3-R0.1-SNAPSHOT')
 }
 
 test {

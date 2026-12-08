@@ -7,15 +7,6 @@ version = '1.0-SNAPSHOT'
 
 repositories {
     mavenCentral()
-    maven {
-        name = "spigotmc-repo"
-        url = "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
-    }
-    maven {
-        name = "codemc-nms-repo"
-        url = "https://repo.codemc.io/repository/nms-local/"
-    }
-    maven { url 'https://repo.lucko.me/' }
     mavenLocal()
 }
 
@@ -25,13 +16,7 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     //noinspection VulnerableLibrariesLocal
-    compileOnly('org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT')
     compileOnly(project(':neo-common:bootstrap'))
-    compileOnly('net.kyori:adventure-platform-bukkit:4.4.0')  {
-        exclude(module: 'adventure-bom')
-        exclude(module: 'adventure-api')
-        exclude(module: 'adventure-nbt')
-    }
 
     implementation(project(':neo-bases:bukkit'))
 }

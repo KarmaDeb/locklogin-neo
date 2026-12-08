@@ -12,8 +12,11 @@ import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession
 import com.github.karmadeb.locklogin.neo.api.security.hash.Hash;
 import com.github.karmadeb.locklogin.neo.api.user.UserManager;
 import com.github.karmadeb.locklogin.neo.api.user.account.Account;
+import com.github.karmadeb.locklogin.neo.common.audience.AudiencePlatform;
 import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
 import com.github.karmadeb.locklogin.neo.common.auth.platform.bukkit.MetadataHandler;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
@@ -55,8 +58,10 @@ public final class BukkitLoginCommand implements CommandExecutor {
 							 final @NonNull Command command,
 							 final @NonNull String label,
 							 final @NonNull String[] args) {
+		Audience audience = AudiencePlatform.<CommandSender>get().audience(sender);
+
 		if (!(sender instanceof Player player)) {
-			sender.sendMessage(ChatColor.RED + "This command is intended for players");
+			audience.sendMessage(Component.translatable("locklogin.internals.command.player"));
 			return true;
 		}
 
@@ -64,6 +69,8 @@ public final class BukkitLoginCommand implements CommandExecutor {
 		Hook hook = handler.hook().orElse(null);
 
 		if (hook == null) {
+
+
 			player.sendMessage(ChatColor.RED + "You have not pending authentication");
 			return true;
 		}
