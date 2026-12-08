@@ -84,7 +84,7 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			"ADVENTURE_API",
 			"me.lucko",
 			"adventure-platform-bukkit",
-			"4.21.0",
+			"4.4.0",
 			Relocation.of("adventure", "net{}kyori{}adventure")
 	);
 
@@ -92,7 +92,7 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			"ADVENTURE_API",
 			"me.lucko",
 			"adventure-platform-bungeecord",
-			"4.21.0",
+			"4.4.0",
 			Relocation.of("adventure", "net{}kyori{}adventure")
 	);
 
