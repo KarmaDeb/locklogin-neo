@@ -3,6 +3,7 @@ package com.github.karmadeb.locklogin.neo.common.i18n.bundle;
 import com.github.karmadeb.locklogin.neo.api.i18n.bundle.LocaleWriter;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import org.yaml.snakeyaml.DumperOptions.FlowStyle;
 import org.yaml.snakeyaml.DumperOptions.ScalarStyle;
 import org.yaml.snakeyaml.nodes.*;
@@ -23,8 +24,9 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 	 *
 	 * @param key the localization key
 	 */
+	@NonNull
 	@Override
-	public void unset(final @NotNull String key) {
+	public LocalizationWriter unset(final @NotNull String key) {
 		this.resolver.resolveTuple(key, -1, false).ifPresent(_ -> {
 			AtomicReference<MappingNode> parent = new AtomicReference<>(this.yaml);
 			String[] parts = key.split("\\.");
@@ -41,6 +43,8 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 			parent.get().getValue().removeIf(t -> t.getKeyNode() instanceof ScalarNode scalar &&
 					scalar.getValue().equals(parts[parts.length - 1]));
 		});
+
+		return this;
 	}
 
 	/**
@@ -50,8 +54,9 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 	 * @param key    the localization key
 	 * @param phrase the localization value
 	 */
+	@NonNull
 	@Override
-	public void write(final @NotNull String key, final @NotNull String phrase) {
+	public LocalizationWriter write(final @NotNull String key, final @NotNull String phrase) {
 		ScalarNode valueNode = new ScalarNode(Tag.STR, phrase, null, null, ScalarStyle.SINGLE_QUOTED);
 
 		this.resolver.resolve(key, -1, true).ifPresent(node -> {
@@ -71,6 +76,8 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 				sequence.getValue().add(valueNode);
 			}
 		});
+
+		return this;
 	}
 
 	/**
@@ -79,8 +86,9 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 	 * @param key     the localization key
 	 * @param phrases the localization values
 	 */
+	@NonNull
 	@Override
-	public void write(final @NotNull String key, final @NotNull Collection<String> phrases) {
+	public LocalizationWriter write(final @NotNull String key, final @NotNull Collection<String> phrases) {
 		this.resolver.resolve(key, -1, true).ifPresent(node -> {
 			List<Node> transformed = phrases.stream()
 					.map(s -> new ScalarNode(Tag.STR, s, null, null, ScalarStyle.SINGLE_QUOTED))
@@ -94,6 +102,8 @@ public class LocalizationWriter extends LocalizationReader implements LocaleWrit
 				sequence.getValue().add(seq);
 			}
 		});
+
+		return this;
 	}
 
 	public void copyTo(final LocalizationWriter writer) {

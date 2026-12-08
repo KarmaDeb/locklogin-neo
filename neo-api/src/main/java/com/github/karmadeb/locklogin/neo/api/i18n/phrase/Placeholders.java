@@ -136,6 +136,40 @@ public final class Placeholders implements MultiSingleFunction<Phrase, String> {
 			raw = raw.replace(placeholder, String.valueOf(value));
 		}
 
-		return raw;
+		return alternateCharColorCode(raw);
+	}
+
+	private static String alternateCharColorCode(final String input) {
+		char[] chars = input.toCharArray();
+		StringBuilder out = new StringBuilder(chars.length);
+		int i = 0;
+
+		while (i < chars.length) {
+			char current = chars[i];
+
+			if (current == '&') {
+				int backslashCount = 0;
+				int pos = i - 1;
+				while (pos >= 0 && chars[pos] == '\\') {
+					backslashCount++;
+					pos--;
+				}
+
+				boolean escapedByBackslash = (backslashCount % 2) == 1;
+				boolean precededByAmpersand = (i > 0 && chars[i - 1] == '&');
+
+				if (!escapedByBackslash && !precededByAmpersand) {
+					out.append('§');
+				} else {
+					out.append(current);
+				}
+			} else {
+				out.append(current);
+			}
+
+			i++;
+		}
+
+		return out.toString();
 	}
 }

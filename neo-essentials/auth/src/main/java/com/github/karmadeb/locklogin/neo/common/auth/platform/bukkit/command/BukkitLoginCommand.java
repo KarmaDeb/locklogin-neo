@@ -12,7 +12,6 @@ import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession
 import com.github.karmadeb.locklogin.neo.api.security.hash.Hash;
 import com.github.karmadeb.locklogin.neo.api.user.UserManager;
 import com.github.karmadeb.locklogin.neo.api.user.account.Account;
-import com.github.karmadeb.locklogin.neo.common.auth.platform.bukkit.AuthMetadataValue;
 import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
 import com.github.karmadeb.locklogin.neo.common.auth.platform.bukkit.MetadataHandler;
 import org.bukkit.Bukkit;
@@ -26,9 +25,10 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.Optional;
 
-import static com.github.karmadeb.locklogin.neo.common.auth.AuthEntrypoint.CHALLENGE_METADATA_KEY;
-
 public final class BukkitLoginCommand implements CommandExecutor {
+
+	@SuppressWarnings("unused")
+	private static final LockLogin<Player> api = LockLogin.get();
 
 	private final JavaPlugin plugin;
 	private final RegistrationConfig config;
@@ -55,8 +55,6 @@ public final class BukkitLoginCommand implements CommandExecutor {
 							 final @NonNull Command command,
 							 final @NonNull String label,
 							 final @NonNull String[] args) {
-		// TODO: Make messages not hardcoded, which will require us to implement a true translation system
-
 		if (!(sender instanceof Player player)) {
 			sender.sendMessage(ChatColor.RED + "This command is intended for players");
 			return true;
@@ -71,7 +69,8 @@ public final class BukkitLoginCommand implements CommandExecutor {
 		}
 
 		if (args.length < 1) {
-			player.sendMessage(ChatColor.RED + "Please type /login <password>");
+			// player.sendMessage(api.localizations().bundle(LocaleDir.MESSAGES, Locale.ENGLISH).get());
+			// TODO: Start using adventure chat
 			return true;
 		}
 
@@ -89,7 +88,6 @@ public final class BukkitLoginCommand implements CommandExecutor {
 
 			if (throwable != null || result.isEmpty()) {
 				// TODO: Log exception
-
 				session.stage(Stage.PENDING);
 				player.sendMessage(ChatColor.RED + "Something went wrong while logging into your account. Please try again");
 				return;

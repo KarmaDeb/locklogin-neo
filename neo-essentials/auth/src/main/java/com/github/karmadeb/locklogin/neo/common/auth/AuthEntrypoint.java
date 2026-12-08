@@ -2,7 +2,9 @@ package com.github.karmadeb.locklogin.neo.common.auth;
 
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.configuration.registry.ConfigFile;
+import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleDir;
 import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
+import com.github.karmadeb.locklogin.neo.common.auth.locale.AuthLocale;
 import com.github.karmadeb.locklogin.neo.common.auth.platform.PlatformBootstrap;
 
 @SuppressWarnings("unused")
@@ -20,6 +22,7 @@ public final class AuthEntrypoint {
 		LockLogin<?> api = LockLogin.get();
 
 		api.configurations().append(ConfigFile.PLUGIN_CONFIG, new RegistrationConfig());
+		api.localizations().append(LocaleDir.MESSAGES, new AuthLocale());
 	}
 
 	/**

@@ -19,6 +19,12 @@ dependencies {
     testImplementation("org.yaml:snakeyaml:2.7")
 
     implementation(project(':neo-common:bootstrap'))
+
+    compileOnly('net.kyori:adventure-api:4.21.0') {
+        exclude(module: 'adventure-bom')
+        exclude(module: 'checker-qual')
+        exclude(module: 'annotations')
+    }
 }
 
 test {

@@ -319,7 +319,7 @@ public interface AuthLayer<T> {
 	 * The hook failure represents when a hook
 	 * completes as a failure. Depending on the layer
 	 * implementation, the hook failure can be a
-	 * simple message, an "silent" (which logs in audit
+	 * simple message, a "silent" (which logs in audit
 	 * but does not notify the user) or "kick". It's
 	 * always recommended to use HookFailure kick when
 	 * failure results in kick as it allows the audit log

@@ -55,7 +55,7 @@ public final class BukkitRegisterCommand implements CommandExecutor {
 							 final @NonNull Command command,
 							 final @NonNull String label,
 							 final @NonNull String[] args) {
-		// TODO: Make messages not hardcoded, which will require us to implement a true translation system
+		// TODO: Make messages not hardcoded
 
 		if (!(sender instanceof Player player)) {
 			sender.sendMessage(ChatColor.RED + "This command is intended for players");

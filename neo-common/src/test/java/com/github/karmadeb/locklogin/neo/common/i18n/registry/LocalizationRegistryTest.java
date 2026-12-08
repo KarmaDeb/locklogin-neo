@@ -4,6 +4,7 @@ import com.github.karmadeb.locklogin.neo.api.i18n.Localization;
 import com.github.karmadeb.locklogin.neo.api.i18n.bundle.LocaleBundle;
 import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleDir;
 import com.github.karmadeb.locklogin.neo.common.i18n.LocalizationRegistry;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -12,7 +13,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,7 +22,7 @@ class LocalizationRegistryTest {
 	private LocalizationRegistry registry;
 
 	@BeforeEach
-	void setUp() throws IOException {
+	void setUp() {
 		registry = new LocalizationRegistry();
 	}
 
@@ -33,7 +33,7 @@ class LocalizationRegistryTest {
 		LocaleDir dir = LocaleDir.absolute(tempDir);
 		Localization localization = new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("key", "value");
 			}
 		};
@@ -46,7 +46,7 @@ class LocalizationRegistryTest {
 	void append_nullDir_throwsNullPointerException() {
 		Localization localization = new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {}
+			public void init(@NonNull LocaleBundle bundle) {}
 		};
 		// noinspection DataFlowIssue
 		assertThrows(NullPointerException.class, () -> registry.append(null, localization));
@@ -65,14 +65,14 @@ class LocalizationRegistryTest {
 
 		Localization loc1 = new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("key1", "value1");
 			}
 		};
 
 		Localization loc2 = new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("key2", "value2");
 			}
 		};
@@ -110,7 +110,7 @@ class LocalizationRegistryTest {
 	// --- translate() tests ---
 
 	@Test
-	void translate_createsLocalizationFiles() throws IOException, ExecutionException, InterruptedException {
+	void translate_createsLocalizationFiles() throws Exception {
 		LocaleDir dir = LocaleDir.absolute(tempDir);
 		Files.createDirectories(tempDir);
 
@@ -120,7 +120,7 @@ class LocalizationRegistryTest {
 
 		Localization localization = new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("farewell", "Goodbye");
 				bundle.writer(Locale.FRENCH).write("farewell", "Au revoir");
 			}
@@ -146,14 +146,14 @@ class LocalizationRegistryTest {
 	}
 
 	@Test
-	void translate_emptyRegistry_completesSuccessfully() throws ExecutionException, InterruptedException {
+	void translate_emptyRegistry_completesSuccessfully() throws Exception {
 		CompletableFuture<Void> future = registry.translate();
 		future.get();
 		// Should complete without error
 	}
 
 	@Test
-	void translate_multipleDirectories() throws IOException, ExecutionException, InterruptedException {
+	void translate_multipleDirectories() throws Exception {
 		Path dir1 = tempDir.resolve("dir1");
 		Path dir2 = tempDir.resolve("dir2");
 		Files.createDirectories(dir1);
@@ -168,14 +168,14 @@ class LocalizationRegistryTest {
 
 		registry.append(localeDir1, new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("added1", "Added1");
 			}
 		});
 
 		registry.append(localeDir2, new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("added2", "Added2");
 			}
 		});
@@ -194,7 +194,7 @@ class LocalizationRegistryTest {
 	}
 
 	@Test
-	void translate_withMultipleLocales() throws IOException, ExecutionException, InterruptedException {
+	void translate_withMultipleLocales() throws Exception {
 		LocaleDir dir = LocaleDir.absolute(tempDir);
 		Files.createDirectories(tempDir);
 
@@ -204,7 +204,7 @@ class LocalizationRegistryTest {
 
 		registry.append(dir, new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("subtitle", "Hello");
 			}
 		});
@@ -221,7 +221,7 @@ class LocalizationRegistryTest {
 	}
 
 	@Test
-	void translate_preservesExistingTranslations() throws IOException, ExecutionException, InterruptedException {
+	void translate_preservesExistingTranslations() throws Exception {
 		LocaleDir dir = LocaleDir.absolute(tempDir);
 		Files.createDirectories(tempDir);
 
@@ -230,7 +230,7 @@ class LocalizationRegistryTest {
 
 		registry.append(dir, new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				// Adding a new key only in English
 				bundle.writer(Locale.ENGLISH).write("newKey", "New value");
 			}
@@ -245,7 +245,7 @@ class LocalizationRegistryTest {
 	}
 
 	@Test
-	void translate_readsYamlFiles() throws IOException, ExecutionException, InterruptedException {
+	void translate_readsYamlFiles() throws Exception {
 		LocaleDir dir = LocaleDir.absolute(tempDir);
 		Files.createDirectories(tempDir);
 
@@ -255,7 +255,7 @@ class LocalizationRegistryTest {
 
 		registry.append(dir, new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				// Just read, don't write
 			}
 		});
@@ -270,7 +270,7 @@ class LocalizationRegistryTest {
 	}
 
 	@Test
-	void translate_handlesEmptyYamlFile() throws IOException, ExecutionException, InterruptedException {
+	void translate_handlesEmptyYamlFile() throws Exception {
 		LocaleDir dir = LocaleDir.absolute(tempDir);
 		Files.createDirectories(tempDir);
 
@@ -279,7 +279,7 @@ class LocalizationRegistryTest {
 
 		registry.append(dir, new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("key", "value");
 			}
 		});
@@ -293,7 +293,7 @@ class LocalizationRegistryTest {
 	}
 
 	@Test
-	void translate_withLocaleVariants() throws IOException, ExecutionException, InterruptedException {
+	void translate_withLocaleVariants() throws Exception {
 		LocaleDir dir = LocaleDir.absolute(tempDir);
 		Files.createDirectories(tempDir);
 
@@ -303,7 +303,7 @@ class LocalizationRegistryTest {
 
 		registry.append(dir, new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				bundle.writer(Locale.of("en", "US")).write("farewell", "Goodbye US");
 			}
 		});
@@ -317,7 +317,7 @@ class LocalizationRegistryTest {
 	}
 
 	@Test
-	void bundle_afterTranslate_returnsUpdatedReader() throws IOException, ExecutionException, InterruptedException {
+	void bundle_afterTranslate_returnsUpdatedReader() throws Exception {
 		LocaleDir dir = LocaleDir.absolute(tempDir);
 		Files.createDirectories(tempDir);
 
@@ -325,7 +325,7 @@ class LocalizationRegistryTest {
 
 		registry.append(dir, new Localization() {
 			@Override
-			public void init(LocaleBundle bundle) {
+			public void init(@NonNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("farewell", "Goodbye");
 			}
 		});

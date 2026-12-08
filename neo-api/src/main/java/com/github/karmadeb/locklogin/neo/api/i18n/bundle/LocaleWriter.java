@@ -16,7 +16,9 @@ public interface LocaleWriter extends LocaleReader {
 	 * Remove a localization
 	 * @param key the localization key
 	 */
-	void unset(final @NotNull String key);
+	@SuppressWarnings("UnusedReturnValue")
+	@NotNull
+	LocaleWriter unset(final @NotNull String key);
 
 	/**
 	 * Write a localization. If the key already exists the
@@ -24,12 +26,14 @@ public interface LocaleWriter extends LocaleReader {
 	 * @param key the localization key
 	 * @param phrase the localization value
 	 */
-	void write(final @NotNull String key, final @NotNull String phrase);
+	@NotNull
+	LocaleWriter write(final @NotNull String key, final @NotNull String phrase);
 
 	/**
 	 * Write a localization list
 	 * @param key the localization key
 	 * @param phrases the localization values
 	 */
-	void write(final @NotNull String key, final @NotNull Collection<String> phrases);
+	@NotNull
+	LocaleWriter write(final @NotNull String key, final @NotNull Collection<String> phrases);
 }
