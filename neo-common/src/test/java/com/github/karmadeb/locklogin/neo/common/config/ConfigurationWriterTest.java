@@ -323,6 +323,18 @@ class ConfigurationWriterTest {
 	}
 
 	@Test
+	void comment_splitsMultilineCommentIntoCommentLines() {
+		ConfigurationWriter writer = createWriter();
+		writer.writeString("name", "Hello");
+		writer.comment("name", "First line\nSecond line");
+
+		ScalarNode keyNode = (ScalarNode) writer.yaml().getValue().getFirst().getKeyNode();
+		assertEquals(2, keyNode.getBlockComments().size());
+		assertEquals(" First line", keyNode.getBlockComments().get(0).getValue());
+		assertEquals(" Second line", keyNode.getBlockComments().get(1).getValue());
+	}
+
+	@Test
 	void comment_onMissingKey_doesNothing() {
 		ConfigurationWriter writer = createWriter();
 		// Should not throw — resolve returns Optional.empty(), so comment is not set

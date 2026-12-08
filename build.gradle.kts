@@ -24,6 +24,11 @@ subprojects {
         plugin("java")
     }
 
+    repositories {
+        mavenLocal()
+        mavenCentral()
+    }
+
     if (project.name != "neo-api") {
         dependencies {
             compileOnly(project(":neo-api"))

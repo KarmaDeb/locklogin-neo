@@ -62,6 +62,15 @@ class LocalizationWriterTest {
 	}
 
 	@Test
+	void write_dottedKey_createsNestedMapping() {
+		LocalizationWriter writer = createWriter();
+		writer.write("ui.title", "Welcome");
+
+		assertEquals("Welcome", writer.find("ui.title").orElseThrow()[0].message());
+		assertEquals("ui", ((ScalarNode) writer.yaml().getValue().getFirst().getKeyNode()).getValue());
+	}
+
+	@Test
 	void write_existingKey_doesNotOverwrite() {
 		MappingNode node = createNode("greeting", "Original");
 		LocalizationWriter writer = new LocalizationWriter(Locale.ENGLISH, node);
@@ -79,9 +88,9 @@ class LocalizationWriterTest {
 		writer.write("key2", "Value2");
 		writer.write("key3", "Value3");
 
-		assertEquals("Value1", writer.find("key1").get()[0].message());
-		assertEquals("Value2", writer.find("key2").get()[0].message());
-		assertEquals("Value3", writer.find("key3").get()[0].message());
+		assertEquals("Value1", writer.find("key1").orElseThrow()[0].message());
+		assertEquals("Value2", writer.find("key2").orElseThrow()[0].message());
+		assertEquals("Value3", writer.find("key3").orElseThrow()[0].message());
 	}
 
 	@Test
@@ -95,7 +104,7 @@ class LocalizationWriterTest {
 	void write_nullPhrase_throwsNullPointerException() {
 		LocalizationWriter writer = createWriter();
 		// noinspection DataFlowIssue
-		assertThrows(NullPointerException.class, () -> writer.write((String) "key", (String) null));
+		assertThrows(NullPointerException.class, () -> writer.write("key", (String) null));
 	}
 
 	// --- write(String, Collection) tests ---
@@ -129,26 +138,35 @@ class LocalizationWriterTest {
 	void write_collection_nullKey_throwsNullPointerException() {
 		LocalizationWriter writer = createWriter();
 		// noinspection DataFlowIssue
-		assertThrows(NullPointerException.class, () -> writer.write((String) null, (Collection<String>) List.of("value")));
+		assertThrows(NullPointerException.class, () -> writer.write(null, List.of("value")));
 	}
 
 	@Test
 	void write_collection_nullCollection_throwsNullPointerException() {
 		LocalizationWriter writer = createWriter();
 		// noinspection DataFlowIssue
-		assertThrows(NullPointerException.class, () -> writer.write((String) "key", (Collection<String>) null));
+		assertThrows(NullPointerException.class, () -> writer.write("key", (Collection<String>) null));
 	}
 
 	// --- unset() tests ---
-	// Note: unset() uses resolveTuple(key, -1, false) which requires at least
-	// 2 parts in the key path, so flat keys are not removed.
-	// Testing only the safe behaviors.
 
 	@Test
 	void unset_missingKey_doesNothing() {
 		LocalizationWriter writer = createWriter();
 		// Should not throw
 		writer.unset("nonexistent");
+	}
+
+	@Test
+	void unset_existingKey_removesFlatAndNestedPhrases() {
+		LocalizationWriter writer = createWriter();
+		writer.write("greeting", "Hello");
+		writer.write("ui.title", "Welcome");
+
+		writer.unset("greeting").unset("ui.title");
+
+		assertFalse(writer.defined("greeting"));
+		assertFalse(writer.defined("ui.title"));
 	}
 
 	@Test
@@ -169,7 +187,7 @@ class LocalizationWriterTest {
 		source.copyTo(target);
 
 		assertTrue(target.defined("greeting"));
-		assertEquals("Hello", target.find("greeting").get()[0].message());
+		assertEquals("Hello", target.find("greeting").orElseThrow()[0].message());
 	}
 
 	@Test
@@ -182,7 +200,7 @@ class LocalizationWriterTest {
 		source.copyTo(target);
 
 		// Target's original value should be preserved
-		assertEquals("Bonjour", target.find("greeting").get()[0].message());
+		assertEquals("Bonjour", target.find("greeting").orElseThrow()[0].message());
 	}
 
 	@Test
@@ -202,15 +220,14 @@ class LocalizationWriterTest {
 
 		assertTrue(target.defined("a"));
 		assertTrue(target.defined("b"));
-		assertEquals("One", target.find("a").get()[0].message());
-		assertEquals("Two", target.find("b").get()[0].message());
+		assertEquals("One", target.find("a").orElseThrow()[0].message());
+		assertEquals("Two", target.find("b").orElseThrow()[0].message());
 	}
 
 	@Test
 	void copyTo_copiesNestedMappings() {
-		// NodeResolver uses cumulative keys, so nested key must be "ui.title" literally
 		MappingNode nested = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
-		ScalarNode nestedKey = new ScalarNode(Tag.STR, "ui.title", null, null, ScalarStyle.PLAIN);
+		ScalarNode nestedKey = new ScalarNode(Tag.STR, "title", null, null, ScalarStyle.PLAIN);
 		ScalarNode nestedValue = new ScalarNode(Tag.STR, "Welcome", null, null, ScalarStyle.SINGLE_QUOTED);
 		nested.getValue().add(new NodeTuple(nestedKey, nestedValue));
 
@@ -222,8 +239,7 @@ class LocalizationWriterTest {
 		LocalizationWriter target = new LocalizationWriter(Locale.FRENCH, new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO));
 		source.copyTo(target);
 
-		// copyTo copies the "ui" mapping, then recursively copies "ui.title" inside
-		assertTrue(target.defined("ui"));
+		assertEquals("Welcome", target.find("ui.title").orElseThrow()[0].message());
 	}
 
 	@Test

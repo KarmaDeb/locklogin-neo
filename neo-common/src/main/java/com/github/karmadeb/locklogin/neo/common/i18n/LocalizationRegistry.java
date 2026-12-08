@@ -14,6 +14,7 @@ import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.DumperOptions.FlowStyle;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.nodes.*;
 
 import java.io.*;
@@ -156,14 +157,19 @@ public class LocalizationRegistry extends LocaleRegistry {
 					locale = Locale.of(code[0], code[1], code[2]);
 				}
 
-				try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-					Node resolved = YAML.compose(reader);
-					if (!(resolved instanceof MappingNode)) {
-						resolved = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
-					}
-
-					readerMap.put(locale, new LocalizationReader(locale, (MappingNode) resolved));
+				String source = Files.readString(file, StandardCharsets.UTF_8);
+				Node resolved;
+				try {
+					resolved = parseYaml(source);
+				} catch (YAMLException ex) {
+					resolved = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
 				}
+
+				if (!(resolved instanceof MappingNode)) {
+					resolved = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
+				}
+
+				readerMap.put(locale, new LocalizationReader(locale, (MappingNode) resolved));
 			}
 		}
 
@@ -186,5 +192,11 @@ public class LocalizationRegistry extends LocaleRegistry {
 				writer.write(YamlPrettyFormatter.format(yaml));
 			}
 		}
+	}
+
+	private static Node parseYaml(final String source) {
+		Yaml parser = new Yaml(LOADER_OPTIONS, DUMPER_OPTIONS);
+		parser.load(source);
+		return parser.compose(new StringReader(source));
 	}
 }

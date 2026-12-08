@@ -11,7 +11,6 @@ import org.yaml.snakeyaml.comments.CommentType;
 import org.yaml.snakeyaml.nodes.*;
 
 import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -40,8 +39,8 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 	public void comment(final @NotNull String key, final @NotNull String... comments) {
 		this.resolver.resolveKey(key).ifPresent(node -> node.setBlockComments(
 				Arrays.stream(comments)
-						.map(comment -> comment.startsWith(" ") ? comment :
-								String.format(" %s", comment))
+						.flatMap(comment -> Arrays.stream(comment.split("\\R", -1)))
+						.map(ConfigurationWriter::commentLine)
 						.map(comment -> new CommentLine(null, null, comment, CommentType.BLOCK))
 						.collect(Collectors.toList())
 		));
@@ -54,22 +53,11 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 	 */
 	@Override
 	public void erase(final @NotNull String key) {
-		this.resolver.resolveTuple(key, -2, false).ifPresent(tuple -> {
-			AtomicReference<MappingNode> parent = new AtomicReference<>(this.yaml);
-			String[] parts = key.split("\\.");
-
-			for (int i = 0; i < parts.length - 1; i++) {
-				Optional<Node> child = this.resolver.resolve(String.join(".", Arrays.copyOfRange(parts, 0, i + 1)));
-				child.ifPresent(node -> {
-					if (node instanceof MappingNode) {
-						parent.set((MappingNode) node);
-					}
-				});
-			}
-
-			parent.get().getValue().removeIf(t -> t.getKeyNode() instanceof ScalarNode scalar &&
-					scalar.getValue().equals(parts[parts.length - 1]));
-		});
+		Optional<Node> parent = this.resolver.resolve(key, -1, false);
+		Optional<NodeTuple> tuple = this.resolver.resolveTuple(key, 0, false);
+		if (parent.orElse(null) instanceof MappingNode mapping) {
+			tuple.ifPresent(mapping.getValue()::remove);
+		}
 	}
 
 	/**
@@ -168,6 +156,10 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 	 */
 	@Override
 	public void writeSection(final @NotNull String key, final @NotNull Consumer<ConfigWriter> writer) {
+		if (this.hasExistingDottedKey(key)) {
+			return;
+		}
+
 		MappingNode newValue = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.BLOCK);
 		ConfigWriter child = new ConfigurationWriter(newValue);
 
@@ -175,7 +167,7 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 			writer.accept(child);
 
 			if (node instanceof MappingNode mapping) {
-				ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
+				ScalarNode keyNode = new ScalarNode(Tag.STR, leafKey(key), null, null, ScalarStyle.PLAIN);
 				mapping.getValue().add(new NodeTuple(keyNode, newValue));
 			} else if (node instanceof SequenceNode sequence) {
 				sequence.getValue().add(newValue);
@@ -192,6 +184,10 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 	@Override
 	public void writeSections(final @NotNull String key,
 							  final @NotNull Function<Supplier<ConfigWriter>, List<ConfigWriter>> writer) {
+		if (this.hasExistingDottedKey(key)) {
+			return;
+		}
+
 		this.resolver.resolve(key, -1, true).ifPresent(node -> {
 			List<ConfigWriter> configs = writer.apply(() -> {
 				MappingNode newValue = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.BLOCK);
@@ -205,7 +201,7 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 			SequenceNode seq = new SequenceNode(Tag.SEQ, nodes, FlowStyle.BLOCK);
 
 			if (node instanceof MappingNode mapping) {
-				ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
+				ScalarNode keyNode = new ScalarNode(Tag.STR, leafKey(key), null, null, ScalarStyle.PLAIN);
 
 				mapping.getValue().add(new NodeTuple(keyNode, seq));
 			} else if (node instanceof SequenceNode sequence) {
@@ -222,6 +218,10 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 	 */
 	@Override
 	public void writeStringList(final @NotNull String key, final @NotNull List<String> value) {
+		if (this.hasExistingDottedKey(key)) {
+			return;
+		}
+
 		this.resolver.resolve(key, -1, true).ifPresent(node -> {
 			List<Node> transformed = value.stream()
 					.map(s -> new ScalarNode(Tag.STR, s, null, null, ScalarStyle.SINGLE_QUOTED))
@@ -229,7 +229,7 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 			SequenceNode seq = new SequenceNode(Tag.SEQ, transformed, FlowStyle.BLOCK);
 
 			if (node instanceof MappingNode mapping) {
-				ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
+				ScalarNode keyNode = new ScalarNode(Tag.STR, leafKey(key), null, null, ScalarStyle.PLAIN);
 				mapping.getValue().add(new NodeTuple(keyNode, seq));
 			} else if (node instanceof SequenceNode sequence) {
 				sequence.getValue().add(seq);
@@ -248,11 +248,15 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 	}
 
 	protected void writeScalar(final String key, final String value, final Tag tag, final ScalarStyle style) {
+		if (this.hasExistingDottedKey(key)) {
+			return;
+		}
+
 		ScalarNode valueNode = new ScalarNode(tag, value, null, null, style);
 
 		this.resolver.resolve(key, -1, true).ifPresent(node -> {
 			if (node instanceof MappingNode mapping) {
-				ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
+				ScalarNode keyNode = new ScalarNode(Tag.STR, leafKey(key), null, null, ScalarStyle.PLAIN);
 				mapping.getValue().add(new NodeTuple(keyNode, valueNode));
 			} else if (node instanceof SequenceNode sequence) {
 				if (sequence.getTag().equals(Tag.SET) && sequence.getValue()
@@ -267,5 +271,17 @@ public class ConfigurationWriter extends ConfigurationReader implements ConfigWr
 				sequence.getValue().add(valueNode);
 			}
 		});
+	}
+
+	private boolean hasExistingDottedKey(final String key) {
+		return key.indexOf('.') >= 0 && this.resolver.resolve(key).isPresent();
+	}
+
+	private static String leafKey(final String key) {
+		return key.substring(key.lastIndexOf('.') + 1);
+	}
+
+	private static String commentLine(final String comment) {
+		return comment.startsWith(" ") ? comment : String.format(" %s", comment);
 	}
 }

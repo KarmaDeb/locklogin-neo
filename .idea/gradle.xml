@@ -24,6 +24,7 @@
             <option value="$PROJECT_DIR$/neo-plugins/spigot-loader" />
           </set>
         </option>
+        <option name="gradleJvm" value="#USE_PROJECT_JDK" />
         <option name="myGradleHome" value="" />
       </GradleProjectSettings>
     </option>

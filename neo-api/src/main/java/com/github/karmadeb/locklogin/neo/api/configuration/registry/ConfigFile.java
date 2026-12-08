@@ -1,6 +1,5 @@
 package com.github.karmadeb.locklogin.neo.api.configuration.registry;
 
-import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -83,7 +82,7 @@ public final class ConfigFile {
 			Files.createDirectories(parent);
 		}
 
-		return Files.newOutputStream(this.path, StandardOpenOption.CREATE);
+		return Files.newOutputStream(this.path, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
 	}
 
 	/**
@@ -234,8 +233,6 @@ public final class ConfigFile {
 	}
 
 	private static Path resolvePath(final String filename, final String... route) {
-		LockLogin<?> api = LockLogin.get();
-
 		if (route != null && route.length > 0) {
 			return Path.of("plugins").resolve("LockLogin", route).resolve(String.format("%s.yml", filename));
 		}

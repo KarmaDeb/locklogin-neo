@@ -147,7 +147,7 @@ class LocalizationBundleTest {
 		// French should have received the English key
 		var frReader = bundle.reader(Locale.FRENCH);
 		assertTrue(frReader.defined("greeting"));
-		assertEquals("Hello", frReader.find("greeting").get()[0].message());
+		assertEquals("Hello", frReader.find("greeting").orElseThrow()[0].message());
 	}
 
 	@Test
@@ -163,7 +163,7 @@ class LocalizationBundleTest {
 
 		// French should keep its own translation
 		var frReader = bundle.reader(Locale.FRENCH);
-		assertEquals("Bonjour", frReader.find("greeting").get()[0].message());
+		assertEquals("Bonjour", frReader.find("greeting").orElseThrow()[0].message());
 	}
 
 	@Test
@@ -207,7 +207,7 @@ class LocalizationBundleTest {
 		bundle.compose();
 
 		var reader = bundle.reader(Locale.ENGLISH);
-		assertEquals("Hello", reader.find("greeting").get()[0].message());
+		assertEquals("Hello", reader.find("greeting").orElseThrow()[0].message());
 	}
 
 	// --- Write and compose workflow ---
@@ -218,8 +218,7 @@ class LocalizationBundleTest {
 
 		var enWriter = bundle.writer(Locale.ENGLISH);
 		enWriter.write("title", "Welcome");
-
-		var frWriter = bundle.writer(Locale.FRENCH);
+		bundle.writer(Locale.FRENCH);
 		// French has no keys yet
 
 		bundle.compose();
@@ -227,7 +226,7 @@ class LocalizationBundleTest {
 		// French should now have the title key from English
 		var frReader = bundle.reader(Locale.FRENCH);
 		assertTrue(frReader.defined("title"));
-		assertEquals("Welcome", frReader.find("title").get()[0].message());
+		assertEquals("Welcome", frReader.find("title").orElseThrow()[0].message());
 	}
 
 	@Test
@@ -249,11 +248,11 @@ class LocalizationBundleTest {
 
 		// English keeps the original value (first tuple wins)
 		var enReader = bundle.reader(Locale.ENGLISH);
-		assertEquals("Hello", enReader.find("greeting").get()[0].message());
+		assertEquals("Hello", enReader.find("greeting").orElseThrow()[0].message());
 
 		// French should keep its own
 		var frReader = bundle.reader(Locale.FRENCH);
-		assertEquals("Bonjour", frReader.find("greeting").get()[0].message());
+		assertEquals("Bonjour", frReader.find("greeting").orElseThrow()[0].message());
 	}
 
 	// --- Key ordering tests ---
@@ -299,34 +298,34 @@ class LocalizationBundleTest {
 
 		// Values should be preserved
 		var frReader = bundle.reader(Locale.FRENCH);
-		assertEquals("A Francais", frReader.find("a").get()[0].message());
-		assertEquals("C Francais", frReader.find("c").get()[0].message());
+		assertEquals("A Francais", frReader.find("a").orElseThrow()[0].message());
+		assertEquals("C Francais", frReader.find("c").orElseThrow()[0].message());
 		// "b" was copied from English
-		assertEquals("B English", frReader.find("b").get()[0].message());
+		assertEquals("B English", frReader.find("b").orElseThrow()[0].message());
 	}
 
 	@Test
 	void compose_reordersNestedKeysToMatchFirstLocale() {
-		// English has nested keys in order: ui.title, ui.subtitle
+		// English has nested keys in order: title, subtitle
 		MappingNode enNested = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
 		enNested.getValue().add(new NodeTuple(
-			new ScalarNode(Tag.STR, "ui.title", null, null, ScalarStyle.PLAIN),
+			new ScalarNode(Tag.STR, "title", null, null, ScalarStyle.PLAIN),
 			new ScalarNode(Tag.STR, "Title EN", null, null, ScalarStyle.SINGLE_QUOTED)));
 		enNested.getValue().add(new NodeTuple(
-			new ScalarNode(Tag.STR, "ui.subtitle", null, null, ScalarStyle.PLAIN),
+			new ScalarNode(Tag.STR, "subtitle", null, null, ScalarStyle.PLAIN),
 			new ScalarNode(Tag.STR, "Subtitle EN", null, null, ScalarStyle.SINGLE_QUOTED)));
 
 		MappingNode enNode = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
 		enNode.getValue().add(new NodeTuple(
 			new ScalarNode(Tag.STR, "ui", null, null, ScalarStyle.PLAIN), enNested));
 
-		// French has nested keys in reverse order: ui.subtitle, ui.title
+		// French has nested keys in reverse order: subtitle, title
 		MappingNode frNested = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
 		frNested.getValue().add(new NodeTuple(
-			new ScalarNode(Tag.STR, "ui.subtitle", null, null, ScalarStyle.PLAIN),
+			new ScalarNode(Tag.STR, "subtitle", null, null, ScalarStyle.PLAIN),
 			new ScalarNode(Tag.STR, "Sous-titre FR", null, null, ScalarStyle.SINGLE_QUOTED)));
 		frNested.getValue().add(new NodeTuple(
-			new ScalarNode(Tag.STR, "ui.title", null, null, ScalarStyle.PLAIN),
+			new ScalarNode(Tag.STR, "title", null, null, ScalarStyle.PLAIN),
 			new ScalarNode(Tag.STR, "Titre FR", null, null, ScalarStyle.SINGLE_QUOTED)));
 
 		MappingNode frNode = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
@@ -349,11 +348,11 @@ class LocalizationBundleTest {
 				frNestedKeys.add(s.getValue());
 			}
 		}
-		assertEquals(List.of("ui.title", "ui.subtitle"), frNestedKeys);
+		assertEquals(List.of("title", "subtitle"), frNestedKeys);
 
 		// Values should be preserved
-		assertEquals("Titre FR", frReader.find("ui.title").get()[0].message());
-		assertEquals("Sous-titre FR", frReader.find("ui.subtitle").get()[0].message());
+		assertEquals("Titre FR", frReader.find("ui.title").orElseThrow()[0].message());
+		assertEquals("Sous-titre FR", frReader.find("ui.subtitle").orElseThrow()[0].message());
 	}
 
 	@Test

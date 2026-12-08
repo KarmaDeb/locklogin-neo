@@ -94,7 +94,7 @@ public final class LocaleDir {
 			Files.createFile(file);
 		}
 
-		return Files.newOutputStream(file, StandardOpenOption.CREATE);
+		return Files.newOutputStream(file, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
 	}
 
 	/**

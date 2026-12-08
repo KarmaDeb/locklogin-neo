@@ -77,11 +77,8 @@ class LocalizationReaderTest {
 
 	@Test
 	void defined_nestedKey_returnsTrue() {
-		// NodeResolver builds cumulative keys: for "hello.world", it looks for
-		// "hello" first, then "hello.world" in the nested mapping.
-		// So we need a key literally named "hello.world" in the nested mapping.
 		MappingNode nested = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
-		ScalarNode nestedKey = new ScalarNode(Tag.STR, "hello.world", null, null, ScalarStyle.PLAIN);
+		ScalarNode nestedKey = new ScalarNode(Tag.STR, "world", null, null, ScalarStyle.PLAIN);
 		ScalarNode nestedValue = new ScalarNode(Tag.STR, "Bonjour", null, null, ScalarStyle.SINGLE_QUOTED);
 		nested.getValue().add(new NodeTuple(nestedKey, nestedValue));
 
@@ -148,9 +145,8 @@ class LocalizationReaderTest {
 
 	@Test
 	void find_nestedKey_returnsPhrase() {
-		// Same cumulative key pattern: need "ui.title" as the literal key in nested mapping
 		MappingNode nested = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
-		ScalarNode nestedKey = new ScalarNode(Tag.STR, "ui.title", null, null, ScalarStyle.PLAIN);
+		ScalarNode nestedKey = new ScalarNode(Tag.STR, "title", null, null, ScalarStyle.PLAIN);
 		ScalarNode nestedValue = new ScalarNode(Tag.STR, "Welcome", null, null, ScalarStyle.SINGLE_QUOTED);
 		nested.getValue().add(new NodeTuple(nestedKey, nestedValue));
 

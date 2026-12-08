@@ -66,25 +66,21 @@ public final class NodeResolver {
 
 	public Result resolveInternal(final @NotNull String key, final int level, final boolean fill) {
 		String[] parts = key.split("\\.");
-		StringBuilder keyBuilder = new StringBuilder();
+		int depth = parts.length + level;
+		if (depth < 0 || depth > parts.length) {
+			return new Result(null, null);
+		}
 
 		Node node = this.node;
 		NodeTuple lastTuple = null;
 		iter:
-		for (int i = 0; i < (parts.length + level); i++) {
+		for (int i = 0; i < depth; i++) {
 			String part = parts[i];
-
-			if (!keyBuilder.isEmpty()) {
-				keyBuilder.append(".");
-			}
-
-			keyBuilder.append(part);
-			String tmpKey = keyBuilder.toString();
 
 			if (node instanceof MappingNode mapping) {
 				for (NodeTuple tuple : mapping.getValue()) {
 					Node keyNode = tuple.getKeyNode();
-					if (keyNode instanceof ScalarNode scalar && scalar.getValue().equals(tmpKey)) {
+					if (keyNode instanceof ScalarNode scalar && scalar.getValue().equals(part)) {
 						node = tuple.getValueNode();
 						lastTuple = tuple;
 
@@ -98,7 +94,7 @@ public final class NodeResolver {
 				if (node instanceof MappingNode mapping) {
 					List<NodeTuple> tuples = mapping.getValue();
 
-					ScalarNode keyScalar = new ScalarNode(Tag.STR, key, null, null,
+					ScalarNode keyScalar = new ScalarNode(Tag.STR, part, null, null,
 							ScalarStyle.PLAIN);
 					NodeTuple newTuple = new NodeTuple(keyScalar, newNode);
 					tuples.add(newTuple);
