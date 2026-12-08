@@ -193,7 +193,7 @@ def create_issue(test: FailedTest, token: str) -> bool:
         'issue', 'create',
         '--title', title,
         '--body', body,
-        '--label', 'failing-test'
+        '--label', 'failing test'
     ], token)
 
     if returncode == 0:
