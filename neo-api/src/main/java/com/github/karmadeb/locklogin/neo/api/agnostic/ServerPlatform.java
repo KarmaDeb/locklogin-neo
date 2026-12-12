@@ -44,4 +44,18 @@ public interface ServerPlatform {
 	 */
 	@NotNull
 	Path directory();
+
+	/**
+	 * Get the server platform scheduler
+	 * @return the scheduler
+	 */
+	@NotNull
+	PlatformScheduler scheduler();
+
+	/**
+	 * Get the server platform logger
+	 * @return the logger
+	 */
+	@NotNull
+	PlatformLogger logger();
 }

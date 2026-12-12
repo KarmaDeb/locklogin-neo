@@ -1,5 +1,7 @@
 package com.github.karmadeb.locklogin.neo.api;
 
+import com.github.karmadeb.locklogin.neo.api.sneaky.SneakyFunction;
+
 /**
  * The multi-single function allows executing the same
  * parameter function but as an array, returning an array

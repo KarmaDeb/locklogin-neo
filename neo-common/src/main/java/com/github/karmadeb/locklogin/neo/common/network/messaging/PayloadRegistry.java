@@ -1,7 +1,7 @@
 package com.github.karmadeb.locklogin.neo.common.network.messaging;
 
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
-import com.github.karmadeb.locklogin.neo.api.SneakyFunction;
+import com.github.karmadeb.locklogin.neo.api.sneaky.SneakyFunction;
 import com.github.karmadeb.locklogin.neo.common.network.buffers.NetBufferReader;
 import com.github.karmadeb.locklogin.neo.common.network.messaging.payload.NeoPayload;
 import org.jetbrains.annotations.Contract;

@@ -1,7 +1,7 @@
 package com.github.karmadeb.locklogin.neo.api.i18n.phrase;
 
 import com.github.karmadeb.locklogin.neo.api.MultiSingleFunction;
-import com.github.karmadeb.locklogin.neo.api.SneakyFunction;
+import com.github.karmadeb.locklogin.neo.api.sneaky.SneakyFunction;
 import org.jetbrains.annotations.Contract;
 
 import java.util.Arrays;

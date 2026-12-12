@@ -1,14 +1,17 @@
 package com.github.karmadeb.locklogin.neo.common.command;
 
+import com.github.karmadeb.locklogin.neo.api.LockLogin;
+import com.github.karmadeb.locklogin.neo.api.agnostic.PlatformScheduler.Task;
+import com.github.karmadeb.locklogin.neo.common.command.runner.CommandRunner;
 import com.github.karmadeb.locklogin.neo.common.command.sender.AgnosticCommandSender;
+import com.github.karmadeb.locklogin.neo.common.command.sender.AgnosticPlayerSender;
+import com.github.karmadeb.locklogin.neo.common.i18n.keys.Keys;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.translation.Argument;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -21,10 +24,33 @@ import java.util.concurrent.atomic.AtomicReference;
 @Internal
 public final class CommandRegistry {
 
-	private static final Executor EXECUTOR = Executors.newSingleThreadExecutor();
+	private static final LockLogin<?> api = LockLogin.get();
+	private static final Object lock = new Object();
+	private static final Set<CommandRunner> COMMAND_RUNNERS = ConcurrentHashMap.newKeySet();
 
-	private final Map<UUID, CommandTask> tasks = new ConcurrentHashMap<>();
-	private final Map<UUID, Object> clientLocks = new ConcurrentHashMap<>();
+	private static final Map<UUID, CommandRunner> tasks = new ConcurrentHashMap<>();
+	private static final Map<UUID, Object> clientLocks = new ConcurrentHashMap<>();
+
+	/**
+	 * Register a new command. If a command with the same
+	 * label already exists, this method returns false
+	 * @param command the command to register
+	 * @return if the command was registered
+	 */
+	@Contract("null -> fail")
+	static boolean register(final CommandRunner command) {
+		Objects.requireNonNull(command);
+		String cmdLabel = command.label();
+
+		synchronized (lock) {
+            if (COMMAND_RUNNERS.stream().anyMatch(c -> c.label().equalsIgnoreCase(cmdLabel))) {
+                return false;
+            }
+
+            COMMAND_RUNNERS.add(command);
+            return true;
+		}
+	}
 
 	/**
 	 * Execute the command
@@ -34,63 +60,67 @@ public final class CommandRegistry {
 	 * @return the command executor
 	 */
 	@Contract("null, _, _ -> fail; _, null, _ -> fail; _, _, null -> fail")
-	public CompletableFuture<Void> execute(final AgnosticCommandSender sender,
-										   final String label,
-										   final List<String> args) {
+	static Task<Void> execute(final AgnosticCommandSender sender, final String label, final List<String> args) {
+		List<String> readonlyArgs = Collections.unmodifiableList(args);
+
 		UUID id = sender.getUniqueId();
 		Object lock = clientLocks.computeIfAbsent(id, _ -> new Object());
 
 		synchronized (lock) {
-			CommandTask task = tasks.get(id);
+			CommandRunner task = tasks.get(id);
 			if (!sender.isServer() && task != null) {
-				sender.sendMessage(Component.translatable("locklogin.internals.busy",
-						Argument.string("command", task.command())));
-				return CompletableFuture.completedFuture(null);
+				sender.sendMessage(Component.translatable(Keys.locklogin.internals.commands.busy,
+						Argument.string("command", task.label())));
+				return api.platform().scheduler().completed(null);
 			}
 
-			AtomicReference<Thread> thread = new AtomicReference<>();
+			CommandRunner runner = COMMAND_RUNNERS.stream()
+					.filter(c -> c.label().equalsIgnoreCase(label))
+					.findFirst()
+					.orElse(null);
 
-			CompletableFuture<Void> completable = new CompletableFuture<>();
-			EXECUTOR.execute(() -> {
-				thread.set(Thread.currentThread());
+			if (runner == null) {
+				// We should not need to do that, as the platform-specific command manager only calls execute for
+				// "known" commands. However, being too optimistic might end up in weird edge cases which is better
+				// to simply just have covered
+				sender.sendMessage(Component.translatable(Keys.locklogin.internals.commands.unknown,
+						Argument.string("command", label)));
+				return api.platform().scheduler().completed(null);
+			}
 
+			if (runner.playerOnly() && (sender.isServer() || !(sender instanceof AgnosticPlayerSender))) {
+				sender.sendMessage(Component.translatable(Keys.locklogin.internals.commands.playeronly,
+						Argument.string("command", label)));
+				return api.platform().scheduler().completed(null);
+			}
+
+			tasks.put(id, runner);
+
+			AtomicReference<Task<Void>> timeoutTask = new AtomicReference<>();
+			Task<Void> main = api.platform().scheduler().runAsync(() -> {
 				try {
-					// TODO: Execute command
-				} catch (Throwable ex) {
-					// TODO: Log exception
+					runner.apply(sender, readonlyArgs);
 				} finally {
-					thread.updateAndGet(_ -> {
-						completable.complete(null);
-						return null;
-					});
+					tasks.remove(id);
+
+					Task<Void> timeout;
+					if ((timeout = timeoutTask.get()) != null) {
+						timeout.cancel();
+					}
 				}
 			});
 
-			completable.completeOnTimeout(null, 10, TimeUnit.SECONDS);
-			return completable.thenRun(() -> {
-				tasks.remove(id);
-				clientLocks.remove(id);
+			timeoutTask.set(api.platform().scheduler().runAsync(() -> {
+				if (!main.completed()) {
+					sender.sendMessage(Component.translatable(
+							Keys.locklogin.internals.commands.timeout
+					));
 
-				if (thread.get() != null) {
-					sender.sendMessage(Component.translatable("locklogin.internals.timeout",
-							Argument.numeric("time", 10)));
+					tasks.remove(id);
 				}
-			});
+			}, 10, TimeUnit.SECONDS));
+
+			return main;
 		}
-	}
-
-	public void close(final UUID client) {
-		CommandTask task = this.tasks.remove(client);
-		if (task != null) {
-			try {
-				task.timeout().cancel(true);
-			} catch (Throwable _) {}
-
-			try {
-				task.task().cancel(true);
-			} catch (Throwable _) {}
-		}
-
-		this.clientLocks.remove(client);
 	}
 }

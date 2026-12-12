@@ -1,7 +1,7 @@
 package com.github.karmadeb.locklogin.neo.common.jooq.persistence.driver;
 
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
-import com.github.karmadeb.locklogin.neo.api.SneakyFunction;
+import com.github.karmadeb.locklogin.neo.api.sneaky.SneakyFunction;
 import com.github.karmadeb.locklogin.neo.api.persistence.driver.PersistenceDriver;
 import com.github.karmadeb.locklogin.neo.api.persistence.exception.UnsupportedDriverException;
 import com.github.karmadeb.locklogin.neo.common.jooq.orm.Tables;

@@ -82,6 +82,8 @@ subprojects {
                 exclude(module: 'adventure-api')
                 exclude(module: 'adventure-nbt')
             }
+
+            implementation 'me.lucko:commodore:2.3'
         }
     }
 

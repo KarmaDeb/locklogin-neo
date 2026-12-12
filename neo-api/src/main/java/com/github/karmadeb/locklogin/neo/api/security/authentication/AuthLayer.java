@@ -1,6 +1,7 @@
 package com.github.karmadeb.locklogin.neo.api.security.authentication;
 
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
+import com.github.karmadeb.locklogin.neo.api.sneaky.SneakyRunnable;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -106,7 +107,7 @@ public interface AuthLayer<T> {
 	 * meaning after either {@link #successful()} or {@link #failure(HookFailure)}
 	 * are called, further calls will usually get ignored
 	 */
-	final class Hook implements Callable<Void> {
+	final class Hook implements SneakyRunnable {
 
 		private boolean processed = false;
 		private HookFailure result;
@@ -275,15 +276,9 @@ public interface AuthLayer<T> {
 			};
 		}
 
-		/**
-		 * Computes a result, or throws an exception if unable to do so.
-		 *
-		 * @return computed result
-		 */
 		@Override
-		public Void call() {
+		public void run() {
 			this.successful();
-			return null;
 		}
 	}
 

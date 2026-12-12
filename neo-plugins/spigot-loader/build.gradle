@@ -54,6 +54,7 @@ tasks.named('shadowJar') {
         exclude dependency('org.jooq:.*:.*')
         exclude dependency('io.r2dbc:.*:.*')
         exclude dependency('org.reactivestreams:.*:.*')
+        exclude(dependency('com.mojang:brigadier'))
     }
 
     from {
@@ -64,6 +65,7 @@ tasks.named('shadowJar') {
     relocate('io.r2dbc.spi', 'com.github.karmadeb.locklogin.neo.lib.r2dbc.spi')
     relocate('org.reactivestreams', 'com.github.karmadeb.locklogin.neo.lib.reactive.streams')
     relocate('net.kyori.adventure', 'com.github.karmadeb.locklogin.neo.lib.adventure')
+    relocate('me.lucko.commodore', 'com.yourdomain.yourplugin.commodore')
 }
 
 artifacts {

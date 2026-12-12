@@ -1,26 +1,23 @@
-package com.github.karmadeb.locklogin.neo.common.auth.platform.bukkit.layer;
+package com.github.karmadeb.locklogin.neo.common.auth.layer;
 
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
-import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer;
+import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapter;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
-import com.github.karmadeb.locklogin.neo.common.auth.platform.bukkit.AuthMetadataValue;
 import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
-import org.bukkit.entity.Player;
-import org.bukkit.plugin.java.JavaPlugin;
+import com.github.karmadeb.locklogin.neo.common.metadata.VirtualMetadata;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static com.github.karmadeb.locklogin.neo.common.auth.AuthEntrypoint.CHALLENGE_METADATA_KEY;
 
-public class PasswordLoginLayer implements AuthLayer<Player> {
+public class PasswordLoginLayer extends PlayerAdapter.Layer {
 
 	public static final NamespacedIdentity ID = NamespacedIdentity.locklogin("password-login");
-	private final JavaPlugin plugin;
 	private final RegistrationConfig config;
 
-	public PasswordLoginLayer(final JavaPlugin plugin, final RegistrationConfig config) {
-		this.plugin = plugin;
+	public PasswordLoginLayer(final RegistrationConfig config) {
 		this.config = config;
 	}
 
@@ -32,23 +29,6 @@ public class PasswordLoginLayer implements AuthLayer<Player> {
 	@Override
 	public @NotNull NamespacedIdentity id() {
 		return ID;
-	}
-
-	/**
-	 * Get the layer type. This is essentially required
-	 * for in-runtime validation of player object type
-	 * before calling to {@link #challenge(Player)}. It's important
-	 * to specify the object type correctly, for instance
-	 * {@code org.bukkit.entity.Player.class} for Bukkit.
-	 * Alternatively, you can use the experimental "neo-api-bridge"
-	 * API to have a "centralized" way of interacting with players
-	 * and the server object, even though it is not currently recommended
-	 *
-	 * @return the layer type
-	 */
-	@Override
-	public @NotNull Class<Player> type() {
-		return Player.class;
 	}
 
 	/**
@@ -100,10 +80,17 @@ public class PasswordLoginLayer implements AuthLayer<Player> {
 	 * @return the challenge result
 	 */
 	@Override
-	public @NotNull Hook challenge(final @NotNull Player player) {
+	public @NotNull Hook challenge(final @NotNull PlayerAdapter player) {
 		Hook hook = new Hook();
 
-		player.setMetadata(CHALLENGE_METADATA_KEY, new AuthMetadataValue(hook, this.plugin));
+		UUID uniqueId = player.getUniqueId().orElse(null);
+		if (uniqueId == null) {
+			return Hook.completed(Result.KICK.reason("Failed to properly adapt client"));
+		}
+
+		VirtualMetadata<UUID> metadata = VirtualMetadata.metadata(uniqueId);
+		metadata.set(CHALLENGE_METADATA_KEY, hook);
+
 		return hook;
 	}
 }

@@ -1,4 +1,4 @@
-package com.github.karmadeb.locklogin.neo.api;
+package com.github.karmadeb.locklogin.neo.api.sneaky;
 
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
