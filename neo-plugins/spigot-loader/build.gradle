@@ -26,6 +26,7 @@ dependencies {
     //noinspection VulnerableLibrariesLocal
     compileOnly('org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT')
     compileOnly(project(':neo-common:bootstrap'))
+    compileOnly(project(':neo-common:bukkit'))
 
     implementation(project(':neo-api'))
     implementation(project(':neo-api-bridge'))

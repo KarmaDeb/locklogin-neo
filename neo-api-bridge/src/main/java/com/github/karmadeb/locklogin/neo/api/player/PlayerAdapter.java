@@ -30,6 +30,8 @@ import com.github.karmadeb.locklogin.neo.api.player.protocol.positioning.Vec3d;
 import com.github.karmadeb.locklogin.neo.api.player.protocol.positioning.WorldIdentifier;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.ApiStatus.Experimental;
 import org.jetbrains.annotations.NotNull;
 
@@ -77,6 +79,13 @@ public interface PlayerAdapter {
 	 */
 	@NotNull
 	Optional<UUID> getUniqueId();
+
+	/**
+	 * Get the player audience
+	 * @return the audience
+	 */
+	@NotNull
+	Audience audience();
 
 	/**
 	 * Send a message to the player
@@ -196,7 +205,9 @@ public interface PlayerAdapter {
 	 * @param vector the vector
 	 * @param dir the vector
 	 */
-	void moveTo(final @NotNull WorldIdentifier world, final @NotNull Vec3d vector, final @NotNull Vec2d dir);
+	default void moveTo(final @NotNull WorldIdentifier world, final @NotNull Vec3d vector, final @NotNull Vec2d dir) {
+		this.moveTo(Position.of(world, vector, dir));
+	}
 
 	/**
 	 * Move the client

@@ -10,6 +10,7 @@ import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerMoveListener;
 import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerRespawnListener;
 import com.github.karmadeb.locklogin.neo.bukkit.limbo.LimboLocation;
 import com.github.karmadeb.locklogin.neo.common.bootstrap.Bootstrap;
+import com.github.karmadeb.locklogin.neo.common.bukkit.audience.BukkitAudience;
 import com.github.karmadeb.locklogin.neo.spigot.event.PlayerSpawnEvent;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import org.bukkit.Bukkit;
@@ -35,6 +36,8 @@ public final class LockLoginPlugin implements Bootstrap {
 		api.registerAsProvider();
 		this.loader = new EssentialsLoader(plugin);
 		this.decisions = new SpigotDecisions(plugin);
+
+		BukkitAudience.register(this.audience);
 	}
 
 	@Override
@@ -70,8 +73,6 @@ public final class LockLoginPlugin implements Bootstrap {
 		manager.registerEvents(new PlayerDangerEvent(this.decisions), this.plugin);
 		manager.registerEvents(new PlayerRespawnListener(), this.plugin);
 		manager.registerEvents(new PlayerSpawnEvent(this.plugin), this.plugin);
-
-		loader.postSetup();
 	}
 
 	@Override

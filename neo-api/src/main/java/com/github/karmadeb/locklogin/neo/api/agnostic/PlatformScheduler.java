@@ -158,6 +158,22 @@ public interface PlatformScheduler {
 							  final @NotNull TimeUnit unit);
 
 	/**
+	 * Execute an operation asynchronously which
+	 * returns
+	 * @param task the task to execute
+	 * @param delay the task delay
+	 * @param interval the interval to repeat the task
+	 * @param unit the delay and interval time unit
+	 * @return the task result
+	 * @param <T> the result type
+	 */
+	@NotNull
+	<T> Task<T> scheduleAsync(final @NotNull SneakyConsumer<Task<T>> task,
+							  final long delay,
+							  final long interval,
+							  final @NotNull TimeUnit unit);
+
+	/**
 	 * Run a task asynchronously
 	 * @param task the task to run
 	 * @param delay the task delay
@@ -183,6 +199,18 @@ public interface PlatformScheduler {
 	 */
 	@NotNull
 	default <T> Task<T> scheduleAsync(final @NotNull SneakySupplier<T> task, final long interval, final @NotNull TimeUnit unit) {
+		return this.scheduleAsync(task, 0, interval, unit);
+	}
+
+	/**
+	 * Execute an operation asynchronously which
+	 * returns
+	 * @param task the task to execute
+	 * @return the task result
+	 * @param <T> the result type
+	 */
+	@NotNull
+	default <T> Task<T> scheduleAsync(final @NotNull SneakyConsumer<Task<T>> task, final long interval, final @NotNull TimeUnit unit) {
 		return this.scheduleAsync(task, 0, interval, unit);
 	}
 
@@ -214,6 +242,22 @@ public interface PlatformScheduler {
 							  final @NotNull TimeUnit unit);
 
 	/**
+	 * Execute an operation synchronously which
+	 * returns
+	 * @param task the task to execute
+	 * @param delay the task delay
+	 * @param interval the interval to repeat the task
+	 * @param unit the delay and interval time unit
+	 * @return the task result
+	 * @param <T> the result type
+	 */
+	@NotNull
+	<T> Task<T> scheduleSync(final @NotNull SneakyConsumer<Task<T>> task,
+							 final long delay,
+							 final long interval,
+							 final @NotNull TimeUnit unit);
+
+	/**
 	 * Run a task synchronously
 	 * @param task the task to run
 	 * @param delay the task delay
@@ -239,6 +283,18 @@ public interface PlatformScheduler {
 	 */
 	@NotNull
 	default <T> Task<T> scheduleSync(final @NotNull SneakySupplier<T> task, final long interval, final @NotNull TimeUnit unit) {
+		return this.scheduleSync(task, 0, interval, unit);
+	}
+
+	/**
+	 * Execute an operation synchronously which
+	 * returns
+	 * @param task the task to execute
+	 * @return the task result
+	 * @param <T> the result type
+	 */
+	@NotNull
+	default <T> Task<T> scheduleSync(final @NotNull SneakyConsumer<Task<T>> task, final long interval, final @NotNull TimeUnit unit) {
 		return this.scheduleSync(task, 0, interval, unit);
 	}
 

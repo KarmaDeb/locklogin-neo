@@ -25,6 +25,22 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			.version(Version.HTTP_2)
 			.build();
 
+	public static final Dependency BOUNCY_CASTLE_PROVIDER = new Dependency(
+			"BOUNCY_CASTLE",
+			"org{}bouncycastle",
+			"bcprov-jdk18on",
+			"1.87",
+			Relocation.of("bouncycastle", "org{}bouncycastle")
+	);
+
+	public static final Dependency BOUNCY_CASTLE_TLS = new Dependency(
+			"BOUNCY_CASTLE",
+			"org{}bouncycastle",
+			"bctls-jdk18on",
+			"1.87",
+			Relocation.of("bouncycastle", "org{}bouncycastle")
+	);
+
 	public static final Dependency ASM = new Dependency(
 			"ASM",
 			"org.ow2.asm",
@@ -97,6 +113,8 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 	);
 
 	private static final List<Dependency> dependencies = List.of(
+			BOUNCY_CASTLE_PROVIDER,
+			BOUNCY_CASTLE_TLS,
 			ASM,
 			ASM_COMMONS,
 			JAR_RELOCATOR,

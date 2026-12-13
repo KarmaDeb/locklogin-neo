@@ -13,7 +13,7 @@ public final class BukkitAudience extends AudiencePlatform<CommandSender> {
 
 	private final BukkitAudiences audiences;
 
-	public BukkitAudience(final BukkitAudiences audiences) {
+	private BukkitAudience(final BukkitAudiences audiences) {
 		this.audiences = audiences;
 	}
 
@@ -41,5 +41,9 @@ public final class BukkitAudience extends AudiencePlatform<CommandSender> {
 	@Override
 	public @NotNull Audience audience(UUID player) {
 		return this.audiences.player(player);
+	}
+
+	public static void register(final BukkitAudiences audiences) {
+		new BukkitAudience(audiences).register();
 	}
 }
