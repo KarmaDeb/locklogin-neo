@@ -41,8 +41,8 @@ class UpdateProtocolTest {
 			History result = protocol(server, "/first", "/second", "/rich")
 					.fetchUpdate().get(5, TimeUnit.SECONDS);
 
-			assertEquals(Version.parseLoose("1.0.0"), result.getFirst().orElseThrow().version());
-			assertEquals(Version.parseLoose("2.0.0"), result.getLatest().orElseThrow().version());
+			assertEquals(Version.parseLoose("1.0.0"), result.first().orElseThrow().version());
+			assertEquals(Version.parseLoose("2.0.0"), result.latest().orElseThrow().version());
 			assertEquals(1, server.requestsFor("/first").size());
 			assertEquals(1, server.requestsFor("/second").size());
 			assertEquals(1, server.requestsFor("/rich").size());
@@ -60,7 +60,7 @@ class UpdateProtocolTest {
 			History result = protocol(server, "/first", "/second")
 					.fetchUpdate().get(5, TimeUnit.SECONDS);
 
-			assertEquals(Version.parseLoose("3.0.0"), result.getLatest().orElseThrow().version());
+			assertEquals(Version.parseLoose("3.0.0"), result.latest().orElseThrow().version());
 		}
 	}
 
@@ -100,7 +100,7 @@ class UpdateProtocolTest {
 			History cached = protocol.fetchUpdate().get(5, TimeUnit.SECONDS);
 			History reused = protocol.fetchUpdate().get(5, TimeUnit.SECONDS);
 
-			assertEquals(Version.parseLoose("2.0.0"), cached.getLatest().orElseThrow().version());
+			assertEquals(Version.parseLoose("2.0.0"), cached.latest().orElseThrow().version());
 			assertSame(cached, reused);
 			assertRequestsUseCacheTag(server, "/first", "\"first-tag\"");
 			assertRequestsUseCacheTag(server, "/second", "\"second-tag\"");
@@ -135,7 +135,7 @@ class UpdateProtocolTest {
 		for (int i = 0; i < paths.length; i++) {
 			uris[i] = server.uri(paths[i]);
 		}
-		return new UpdateProtocol(HttpClient.newHttpClient(), uris);
+		return new UpdateProtocol(Version.of(1, 0, 0), HttpClient.newHttpClient(), uris);
 	}
 
 	private static void assertRequestsUseCacheTag(final MockUpdateServer server, final String path,

@@ -31,7 +31,7 @@ class HistoryTest {
 
 	@Test
 	void merge_includesUniqueVersionsFromEveryHistory() {
-		History merged = History.merge(List.of(
+		History merged = History.merge(Version.of(1, 0, 0), List.of(
 				history("1.0.0", "1.0.1"),
 				history("1.0.0", "1.0.1", "1.0.2"),
 				history("1.0.3")
@@ -49,6 +49,6 @@ class HistoryTest {
 			updates.add(new Update(Version.parseLoose(version), new String[0], ZonedDateTime.now(), Update.Impact.SOFT));
 		}
 
-		return new History(updates);
+		return new History(Version.of(1, 0, 0), updates);
 	}
 }

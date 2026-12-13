@@ -3,35 +3,142 @@ package com.github.karmadeb.locklogin.neo.common.updater;
 import io.github.milkdrinkers.javasemver.Version;
 import org.jspecify.annotations.NonNull;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Stream;
 
 public record Update(Version version, String[] changelog, ZonedDateTime issuedAt, Impact impact) implements Comparable<Update> {
 
 	/**
 	 * Version impacts. Depending on the version impact, the plugin
-	 * will behave different. For instance, for critical updates the
-	 * plugin will constantly ask for updating, and eventually will
-	 * refuse to work.
-	 * For irrelevant updates, the plugin will simply notify once each
-	 * startup when an update is available
-	 * For soft, the plugin will notify once each startup, and each time
-	 * an administrator joins the server he will receive a message asking
-	 * him to update.
+	 * will behave different.
+	 * Please note, accumulating different impact updates can result
+	 * in a "virtual" impact state, for instance, accumulating too many
+	 * irrelevant/soft updates may make the plugin consider that updating
+	 * is critical, marking any update as {@link Impact#CRITICAL} in the
+	 * process
 	 */
 	public enum Impact {
 		/**
-		 * Irrelevant/minor update
+		 * Irrelevant/minor update. Irrelevant updates are
+		 * mostly to not be frequently notified, instead, they
+		 * are notified only once at each server startup, and
+		 * administrators are notified only once after they
+		 * join the server for each server startup.
 		 */
-		IRRELEVANT,
+		IRRELEVANT(0.01f),
 		/**
-		 * Soft/normal update
+		 * Soft/normal update. Soft updates are frequently notified
+		 * in server console, but administrators are still notified
+		 * only once after they join the server for each server startup
 		 */
-		SOFT,
+		SOFT(0.15f),
 		/**
-		 * Critical/mandatory update
+		 * Pending update, exactly the same as {@link #CRITICAL} but the
+		 * updates will never mark themselves as so. Pending tells the plugin
+		 * that the accumulation of "abandoned" updates reached the threshold
+		 * the plugin considers safe to work on, and further update checks are
+		 * considered to be "mandatory".
+		 * The plugin will not auto update when pending, even though its behavior
+		 * is very similar to what it happens when there's a critical update, with
+		 * the difference of no periodical messages while playing asking to update.
 		 */
-		CRITICAL
+		PENDING(1.f),
+		/**
+		 * Critical/mandatory update. Critical updates are notified
+		 * frequently, and administrators are notified each time they
+		 * join the server, each time they run a LockLogin command and
+		 * periodically (about each hour).
+		 * The plugin might end up updating himself after a long period
+		 * without updating for the next server restart, although it's
+		 * recommended to update immediately when a critical update comes
+		 * out.
+		 */
+		CRITICAL(1.f);
+
+		private final float weight;
+
+		Impact(final float weight) {
+			this.weight = weight;
+		}
+
+		public float weight() {
+			return this.weight;
+		}
+
+		/**
+		 * Calculate the impact of pending updates from a
+		 * calculated update history
+		 * @param history the history
+		 * @return the accumulated impact
+		 */
+		public static Impact accumulate(final History history) {
+			if (history.updated()) {
+				// Being up to date is an impact of irrelevant (as there are also no updates)
+				return Impact.IRRELEVANT;
+			}
+
+			NavigableSet<Update> updates = history.current()
+					.map(history::since)
+					.orElse(Collections.emptyNavigableSet());
+
+			if (updates.isEmpty()) {
+				return Impact.IRRELEVANT;
+			}
+
+			if (updates.stream().anyMatch(u -> u.impact.equals(Impact.CRITICAL))) {
+				return Impact.CRITICAL;
+			}
+
+			ZonedDateTime now = ZonedDateTime.now(ZoneId.systemDefault());
+			double score = updates.stream()
+					.mapToDouble(u -> {
+						long daysOld = Math.max(0L, Duration.between(u.issuedAt(), now).toDays());
+
+						double ageBoost = 1.0 + Math.min(daysOld * 0.02, 0.50);
+						return u.impact().weight() * ageBoost;
+					}).sum();
+			double streakFactor = 1.0 + Math.log1p(Math.max(0, updates.size() - 1)) * 0.25;
+			double effectiveScore = score * streakFactor;
+
+			if (effectiveScore >= Impact.PENDING.weight) {
+				return Impact.PENDING;
+			} else if (effectiveScore >= Impact.SOFT.weight) {
+				return Impact.SOFT;
+			}
+
+			return Impact.IRRELEVANT;
+		}
+
+		/**
+		 * Accumulate impacts to determine a new impact
+		 * @param impacts the impacts to accumulate
+		 * @return the accumulated impact
+		 * @deprecated This method has some caveats, for instance,
+		 * it allows calling it without arguments (which makes no sense)
+		 * and does not allow to increase impact based on release date
+		 * and now.
+		 */
+		@Deprecated
+		public static Impact accumulate(final Impact... impacts) {
+			double baseScore = Stream.of(impacts)
+					.mapToDouble(Impact::weight)
+					.sum();
+
+			double streakFactor = 1.0 + Math.log1p(Math.max(0, impacts.length - 1)) * 0.25;
+			double effectiveScore = baseScore * streakFactor;
+
+			if (effectiveScore >= Impact.CRITICAL.weight) {
+				return Impact.CRITICAL;
+			} else if (effectiveScore >= Impact.SOFT.weight) {
+				return Impact.SOFT;
+			}
+
+			return Impact.IRRELEVANT;
+		}
 	}
 
 	/**

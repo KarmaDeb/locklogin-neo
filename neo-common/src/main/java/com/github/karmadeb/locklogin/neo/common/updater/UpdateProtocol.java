@@ -18,6 +18,8 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.security.Provider;
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -37,17 +39,19 @@ public final class UpdateProtocol {
 	private static final Gson JSON = new GsonBuilder().create();
 	private static final Executor EXECUTOR = Executors.newWorkStealingPool();
 
+	private final Version current;
 	private final HttpClient client;
 
 	private final Set<URI> updateUris = new LinkedHashSet<>();
 	private final Map<URI, CacheControl> cacheControl = new ConcurrentHashMap<>();
 	private SoftReference<History> cache = new SoftReference<>(null);
 
-	public UpdateProtocol(final URI... uris) throws Exception {
-		this(createHttpClient(), uris);
+	public UpdateProtocol(final Version current, final URI... uris) throws Exception {
+		this(current, createHttpClient(), uris);
 	}
 
-	UpdateProtocol(final HttpClient client, final URI... uris) {
+	UpdateProtocol(final Version current, final HttpClient client, final URI... uris) {
+		this.current = current;
 		this.client = Objects.requireNonNull(client);
 		this.updateUris.addAll(Set.of(uris));
 	}
@@ -171,7 +175,7 @@ public final class UpdateProtocol {
 
 		History merged;
 		synchronized (histories) {
-			merged = histories.isEmpty() ? null : History.merge(histories);
+			merged = histories.isEmpty() ? null : History.merge(this.current, histories);
 		}
 		if (merged != null) {
 			this.cache = new SoftReference<>(merged);
@@ -269,7 +273,7 @@ public final class UpdateProtocol {
 				versionHistory.add(new Update(version, description, issuedAt, impact));
 			}
 
-			return new History(versionHistory);
+			return new History(this.current, versionHistory);
 		}
 	}
 
