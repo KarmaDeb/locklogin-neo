@@ -30,24 +30,22 @@ public final class PlayerSpawnEvent implements Listener {
 		event.setSpawnLocation(location.limbo());
 		location.save(targetLocation);
 
-		api.persistence().users().session(player).ifPresent(session ->
-				session.then((rs, fail) -> {
-					if (rs) {
-						location.restore();
-						return;
-					}
+		api.persistence().users().session(player).then((rs, fail) -> {
+			if (rs) {
+				location.restore();
+				return;
+			}
 
-					switch (fail.result()) {
-						case KICK -> player.kickPlayer(ChatColor.translateAlternateColorCodes('&', fail.reason()));
-						case MESSAGE -> player.sendMessage(ChatColor.translateAlternateColorCodes('&', fail.reason()));
-					}
-				}));
+			switch (fail.result()) {
+				case KICK -> player.kickPlayer(ChatColor.translateAlternateColorCodes('&', fail.reason()));
+				case MESSAGE -> player.sendMessage(ChatColor.translateAlternateColorCodes('&', fail.reason()));
+			}
+		});
 	}
 
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onJoin(final PlayerJoinEvent event) {
 		Player player = event.getPlayer();
-		api.persistence().users().session(player).ifPresent(session ->
-				session.start(player));
+		api.persistence().users().session(player).start(player);
 	}
 }

@@ -12,3 +12,8 @@ include("neo-plugins")
 include("neo-plugins:spigot")
 include("neo-plugins:spigot-loader")
 include("neo-common:bootstrap")
+include("neo-api:bukkit")
+include("neo-common:bukkit")
+
+// For now this will be disabled
+//include("neo-protocol")

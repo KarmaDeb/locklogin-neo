@@ -17,7 +17,7 @@ public final class PlayerRespawnListener implements Listener {
 	@EventHandler(priority = EventPriority.HIGHEST)
 	public void onRespawn(final PlayerRespawnEvent event) {
 		Player player = event.getPlayer();
-		AuthSession<Player> session = api.persistence().users().session(player).orElseThrow();
+		AuthSession<Player> session = api.persistence().users().session(player);
 		if (!session.stage().equals(Stage.FINISHED)) {
 			event.setRespawnLocation(LimboLocation.world().getSpawnLocation());
 		}

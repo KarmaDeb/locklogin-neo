@@ -31,18 +31,11 @@ public final class EssentialsLoader {
 		}
 		if (EssentialFeatures.has(EssentialFeatures.FEATURE_AUTH)) {
 			plugin.getLogger().info("Setting up locklogin essentials auth");
-			auth.setup();
+			auth.setup(this.plugin);
 		}
 		if (EssentialFeatures.has(EssentialFeatures.FEATURE_JOOQ)) {
 			plugin.getLogger().info("Setting up locklogin essentials jooq");
 			jooq.setup();
-		}
-	}
-
-	public void postSetup() {
-		if (EssentialFeatures.has(EssentialFeatures.FEATURE_AUTH)) {
-			plugin.getLogger().info("Applying post-setup of locklogin essentials crypto");
-			auth.bootstrap().bukkit().init(this.plugin);
 		}
 	}
 }

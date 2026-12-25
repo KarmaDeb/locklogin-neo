@@ -10,10 +10,12 @@
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/neo-api" />
             <option value="$PROJECT_DIR$/neo-api-bridge" />
+            <option value="$PROJECT_DIR$/neo-api/bukkit" />
             <option value="$PROJECT_DIR$/neo-bases" />
             <option value="$PROJECT_DIR$/neo-bases/bukkit" />
             <option value="$PROJECT_DIR$/neo-common" />
             <option value="$PROJECT_DIR$/neo-common/bootstrap" />
+            <option value="$PROJECT_DIR$/neo-common/bukkit" />
             <option value="$PROJECT_DIR$/neo-essentials" />
             <option value="$PROJECT_DIR$/neo-essentials/auth" />
             <option value="$PROJECT_DIR$/neo-essentials/crypto" />

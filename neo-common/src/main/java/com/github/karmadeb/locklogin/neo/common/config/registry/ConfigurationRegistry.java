@@ -14,6 +14,7 @@ import org.yaml.snakeyaml.DumperOptions.FlowStyle;
 import org.yaml.snakeyaml.DumperOptions.ScalarStyle;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.nodes.*;
 
 import java.io.*;
@@ -144,14 +145,19 @@ public final class ConfigurationRegistry extends ConfigRegistry {
 		MappingNode master;
 
 		try(InputStream in = file.read()) {
-			try (InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-				Node resolved = YAML.compose(reader);
-				if (!(resolved instanceof MappingNode)) {
-					resolved = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
-				}
-
-				master = (MappingNode) resolved;
+			String source = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			Node resolved;
+			try {
+				resolved = parseYaml(source);
+			} catch (YAMLException ex) {
+				resolved = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
 			}
+
+			if (!(resolved instanceof MappingNode)) {
+				resolved = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
+			}
+
+			master = (MappingNode) resolved;
 		} catch (IOException ex) {
 			throw new RuntimeException(ex);
 		}
@@ -189,6 +195,12 @@ public final class ConfigurationRegistry extends ConfigRegistry {
 		} catch (IOException ex) {
 			throw new RuntimeException(ex);
 		}
+	}
+
+	private static Node parseYaml(final String source) {
+		Yaml parser = new Yaml(LOADER_OPTIONS, DUMPER_OPTIONS);
+		parser.load(source);
+		return parser.compose(new StringReader(source));
 	}
 
 	private static MappingNode navigateTo(final MappingNode from, final String key) {

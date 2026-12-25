@@ -46,9 +46,9 @@ public final class BukkitUserManager implements UserManager<Player> {
 	 * @return the player session
 	 */
 	@Override
-	public @NotNull Optional<? extends AuthSession<Player>> session(final @NotNull Player player) {
-		return Optional.of(this.sessions.computeIfAbsent(player.getUniqueId(),
-				_ -> new NeoAuthSession<>(Player.class)));
+	public @NotNull AuthSession<Player> session(final @NotNull Player player) {
+		return this.sessions.computeIfAbsent(player.getUniqueId(),
+				_ -> new NeoAuthSession<>(Player.class));
 	}
 
 	/**
@@ -62,7 +62,7 @@ public final class BukkitUserManager implements UserManager<Player> {
 	 * @return the player account fetch task
 	 */
 	@Override
-	public @NotNull CompletableFuture<Optional<? extends Account>> account(@NonNull Player player) {
+	public @NotNull CompletableFuture<? extends Account> account(@NonNull Player player) {
 		UUID neoId = UUID.nameUUIDFromBytes(("NeoAuthPlayer:" + player.getUniqueId()).getBytes(StandardCharsets.UTF_8));
 
 		return this.driver.execute(context -> {
@@ -83,8 +83,7 @@ public final class BukkitUserManager implements UserManager<Player> {
 						.fetchOne();
 			}
 
-			NeoUserAccount account = new NeoUserAccount(this.driver, record);
-			return Optional.of(account);
+			return new NeoUserAccount(this.driver, record);
 		});
 	}
 

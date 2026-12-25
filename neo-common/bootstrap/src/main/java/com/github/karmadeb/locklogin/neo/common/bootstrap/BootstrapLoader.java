@@ -72,13 +72,13 @@ public final class BootstrapLoader extends URLClassLoader {
 
 		Constructor<? extends Bootstrap> constructor;
 		try {
-			constructor = plugin.getConstructor(loaderPluginType, BootstrapLoader.class);
+			constructor = plugin.getConstructor(loaderPluginType);
 		} catch (ReflectiveOperationException e) {
 			throw new BootstrapException("Unable to get bootstrap constructor", e);
 		}
 
 		try {
-			return constructor.newInstance(loaderPlugin, this);
+			return constructor.newInstance(loaderPlugin);
 		} catch (ReflectiveOperationException e) {
 			throw new BootstrapException("Unable to create bootstrap plugin instance", e);
 		}
@@ -98,7 +98,7 @@ public final class BootstrapLoader extends URLClassLoader {
 
 		Path path;
 		try {
-			path = Files.createTempFile("locklogin-neo", ".bootstrap.jar");
+			path = Files.createTempFile("locklogin-neo", ".bootstrap");
 		} catch (IOException e) {
 			throw new BootstrapException("Unable to create a temporary file", e);
 		}

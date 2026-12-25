@@ -6,10 +6,7 @@ public final class Relocation {
 	private static final String RELOCATION_PREFIX = "com.github.karmadeb.locklogin.neo.lib.";
 
 	public static Relocation of(String id, String pattern) {
-		return new Relocation(pattern.replace("{}", ".")
-				.replace("[]", ""), RELOCATION_PREFIX + id
-				.replace("[]", "")
-				.replace("{}", "."));
+		return new Relocation(pattern.replace("{}", "."), RELOCATION_PREFIX + id);
 	}
 
 	private final String pattern;

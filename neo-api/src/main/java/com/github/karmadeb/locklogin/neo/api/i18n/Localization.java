@@ -11,6 +11,7 @@ public abstract class Localization {
 
 	/**
 	 * Initialize the localization
+	 * @param bundle the localization bundle
 	 */
 	public abstract void init(final @NotNull LocaleBundle bundle);
 }

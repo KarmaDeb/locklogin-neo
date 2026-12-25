@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package locklogin.protocol.backup;
+
+import public "protocol/common/buf/uuidbits.proto";
+import public "protocol/common/buf/timestamptz.proto";
+import public "protocol/locklogin/backup/account/account.proto";
+
+option java_package = "com.github.karmadeb.locklogin.neo.common.protocol.backup";
+option java_outer_classname = "BackupProto";
+option java_multiple_files = true;
+
+message NeoBackup {
+  fenrir.protocol.buf.UUIDBits id = 1;
+  fenrir.protocol.buf.TimestampTz createdAt = 2;
+  optional string name = 3;
+  uint64 length = 4;
+  string hash = 5;
+
+  oneof data {
+    locklogin.protocol.backup.account.NeoAccount account = 6;
+  }
+}

@@ -5,6 +5,7 @@ import com.github.karmadeb.locklogin.neo.api.configuration.registry.ConfigRegist
 import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleRegistry;
 import com.github.karmadeb.locklogin.neo.api.persistence.PersistenceManager;
 import com.github.karmadeb.locklogin.neo.api.persistence.driver.PersistenceDriver;
+import com.github.karmadeb.locklogin.neo.api.protocol.LockLoginProtocol;
 import com.github.karmadeb.locklogin.neo.api.security.HashManager;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayerManager;
 import org.jetbrains.annotations.Contract;
@@ -115,6 +116,13 @@ public abstract class LockLogin<T> {
 	 */
 	@NotNull
 	public abstract AuthLayerManager authLayers();
+
+	/**
+	 * Get the current LockLogin protocol
+	 * @return the plugin protocol
+	 */
+	@NotNull
+	public abstract LockLoginProtocol protocol();
 
 	/**
 	 * Set the current persistence manager. This operation

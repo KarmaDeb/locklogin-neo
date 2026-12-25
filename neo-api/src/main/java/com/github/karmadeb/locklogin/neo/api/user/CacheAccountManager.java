@@ -36,7 +36,7 @@ public interface CacheAccountManager<T> {
 	 * @return the player session
 	 */
 	@NotNull
-	default Optional<? extends AuthSession<T>> session(final @NotNull T player) {
+	default AuthSession<T> session(final @NotNull T player) {
 		return this.manager().session(player);
 	}
 

@@ -1,0 +1,97 @@
+package com.github.karmadeb.locklogin.neo.common.auth.layer;
+
+import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
+import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapter;
+import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
+import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
+import com.github.karmadeb.locklogin.neo.common.metadata.VirtualMetadata;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import static com.github.karmadeb.locklogin.neo.common.auth.AuthEntrypoint.CHALLENGE_METADATA_KEY;
+
+public class PasswordRegisterLayer extends PlayerAdapter.Layer {
+
+	public static final NamespacedIdentity ID = NamespacedIdentity.locklogin("password-register");
+	private final RegistrationConfig config;
+
+	public PasswordRegisterLayer(final RegistrationConfig config) {
+		this.config = config;
+	}
+
+	/**
+	 * Get the layer id
+	 *
+	 * @return the ID of the layer
+	 */
+	@Override
+	public @NotNull NamespacedIdentity id() {
+		return ID;
+	}
+
+	/**
+	 * Determines if this layer is registered
+	 * automatically
+	 *
+	 * @return if the layer is registered
+	 */
+	@Override
+	public boolean autoRegister() {
+		return true;
+	}
+
+	/**
+	 * Determines if this layer is required. When false
+	 * it means that regardless of {@link Result#KICK kick}
+	 * failure, the user receives a message in chat in case
+	 * of fail, unless reason is {@link Result#SILENT silent}
+	 * or success
+	 *
+	 * @return if the layer is required
+	 */
+	@Override
+	public boolean required() {
+		return true;
+	}
+
+	/**
+	 * Get the timeout for the player to complete
+	 * the challenge. If not provided, no timeout
+	 * is enabled
+	 *
+	 * @return the layer authentication timeout
+	 */
+	@Override
+	public @NotNull Optional<Integer> timeout() {
+		return this.config.registerTimeout();
+	}
+
+	/**
+	 * Challenge the player. When the method returns true, the
+	 * authentication passes, otherwise it fails. It's important to not
+	 * misbehave this method in returning true instantly if the player
+	 * does not apply for the challenge (i.e: an auth layer which is for
+	 * staff members only). Instead, the {@link AuthSession#disable(NamespacedIdentity)}
+	 * should be used in order to prevent dirtying the auditor logs.
+	 *
+	 * @param player the player to challenge
+	 * @return the challenge result
+	 */
+	@Override
+	public @NotNull Hook challenge(final @NotNull PlayerAdapter player) {
+		Hook hook = new Hook();
+
+		UUID uniqueId = player.getUniqueId().orElse(null);
+		if (uniqueId == null) {
+			return Hook.completed(Result.KICK.reason("Failed to properly adapt client"));
+		}
+
+		VirtualMetadata<UUID> metadata = VirtualMetadata.metadata(uniqueId);
+		metadata.set(CHALLENGE_METADATA_KEY, hook);
+
+		return hook;
+	}
+}

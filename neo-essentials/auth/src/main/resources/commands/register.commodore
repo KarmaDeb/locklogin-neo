@@ -1,0 +1,5 @@
+register {
+    password brigadier:string {
+        confirmation brigadier:string;
+    }
+}

@@ -5,10 +5,22 @@ plugins {
 group = 'com.github.karmadeb'
 version = '1.0-SNAPSHOT'
 
+repositories {
+    mavenCentral()
+}
+
 dependencies {
-    compileOnly("org.yaml:snakeyaml:2.7")
+    testImplementation platform('org.junit:junit-bom:6.0.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'com.google.code.gson:gson:2.15.0'
 
     testImplementation("org.yaml:snakeyaml:2.7")
 
+    compileOnly("org.yaml:snakeyaml:2.7")
     implementation(project(':neo-common:bootstrap'))
+}
+
+test {
+    useJUnitPlatform()
 }

@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package locklogin.protocol.backup.account;
+
+import public "protocol/common/buf/uuidbits.proto";
+import public "protocol/common/buf/timestamptz.proto";
+
+option java_package = "com.github.karmadeb.locklogin.neo.common.protocol.backup.account";
+option java_outer_classname = "AccountProto";
+option java_multiple_files = true;
+
+message NeoAccount {
+  fenrir.protocol.buf.UUIDBits uuid = 1;
+  string username = 2;
+  map<string, string> secrets = 3;
+  optional fenrir.protocol.buf.TimestampTz lastDisconnectAt = 4;
+  fenrir.protocol.buf.TimestampTz lastSeenAt = 5;
+  fenrir.protocol.buf.TimestampTz firstSeenAt = 6;
+  optional fenrir.protocol.buf.TimestampTz registeredAt = 7;
+}

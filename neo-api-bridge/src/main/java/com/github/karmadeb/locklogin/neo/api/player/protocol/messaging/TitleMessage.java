@@ -24,7 +24,7 @@ public final class TitleMessage {
 	 * Time units always in seconds
 	 */
 	public TitleMessage() {
-		this("", "", 0.5f, 5, 1);
+		this("", "", 0.5f, 3.5f, 1);
 	}
 
 	/**
@@ -37,7 +37,7 @@ public final class TitleMessage {
 	 */
 	public TitleMessage(final String title,
 						final String subtitle) {
-		this(title, subtitle, 0.5f, 5, 1);
+		this(title, subtitle, 0.5f, 3.5f, 1);
 	}
 
 	/**

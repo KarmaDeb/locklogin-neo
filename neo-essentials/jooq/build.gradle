@@ -9,15 +9,16 @@ group = 'com.github.karmadeb.neo-essentials'
 version = '1.0-SNAPSHOT'
 
 repositories {
-    mavenLocal()
     mavenCentral()
+    mavenLocal()
 }
 
 dependencies {
-    compileOnly("org.jooq:jooq:3.21.9")
+    testImplementation platform('org.junit:junit-bom:6.0.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-    //noinspection VulnerableLibrariesLocal
-    compileOnly('org.bukkit:bukkit:26.3-R0.1-SNAPSHOT')
+    compileOnly("org.jooq:jooq:3.21.9")
 
     compileOnly("commons-validator:commons-validator:1.11.0")
 
@@ -26,14 +27,15 @@ dependencies {
     compileOnly("org.mariadb.jdbc:mariadb-java-client:4.0.0")
     compileOnly("org.xerial:sqlite-jdbc:3.54.1.0")
     compileOnly("org.postgresql:postgresql:42.7.14")
-    compileOnly("org.liquibase:liquibase-core:5.0.4")
-
-    compileOnly(project(':neo-common'))
-    compileOnly(project(':neo-common:bootstrap'))
 
     // Special definitions
     jooqGenerator("org.postgresql:postgresql:42.7.14")
 }
+
+test {
+    useJUnitPlatform()
+}
+
 
 jooq {
     version = '3.21.9'
@@ -65,8 +67,6 @@ jooq {
                         name = 'org.jooq.meta.postgres.PostgresDatabase'
                         //noinspection GroovyAssignabilityCheck
                         inputSchema = 'public'
-                        //noinspection GroovyAssignabilityCheck
-                        outputSchemaToDefault = true
                     }
 
                     target {

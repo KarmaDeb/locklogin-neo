@@ -1,6 +1,7 @@
 package com.github.karmadeb.locklogin.neo.common.jooq.persistence.user;
 
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
+import com.github.karmadeb.locklogin.neo.api.protocol.backup.account.AccountBackup;
 import com.github.karmadeb.locklogin.neo.api.user.account.Account;
 import com.github.karmadeb.locklogin.neo.common.jooq.orm.tables.records.UsersRecord;
 import com.github.karmadeb.locklogin.neo.common.jooq.persistence.driver.JooQDriver;
@@ -11,6 +12,7 @@ import com.google.gson.JsonObject;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jooq.JSON;
+import org.jspecify.annotations.NonNull;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -261,5 +263,45 @@ public final class NeoUserAccount implements Account {
 		this.user.setSecrets(JSON.json(raw));
 
 		return this.driver.execute(() -> this.user.update());
+	}
+
+	/**
+	 * Create a backup of the element
+	 *
+	 * @return the element backup
+	 */
+	@Override
+	public @NotNull CompletableFuture<AccountBackup> backup() {
+		return CompletableFuture.completedFuture(new AccountBackup(
+				VERSION,
+				this.uuid(),
+				this.username(),
+				this.mappedSecrets,
+				this.lastDisconnectAt(),
+				this.lastSeenAt(),
+				this.firstSeenAt(),
+				this.registeredAt()
+		));
+	}
+
+	/**
+	 * Restore from the specified element
+	 *
+	 * @param backedUp the backed up element
+	 */
+	@Override
+	public CompletableFuture<Void> restoreFrom(final @NonNull AccountBackup backedUp) {
+		this.uuid(backedUp.uuid());
+		this.username(backedUp.username());
+
+		this.mappedSecrets.clear();
+		this.mappedSecrets.putAll(backedUp.secrets());
+
+		backedUp.lastDisconnectAt().ifPresent(this::lastDisconnectAt);
+		this.lastSeenAt(backedUp.lastSeenAt());
+		this.firstSeenAt(backedUp.firstSeenAt());
+		backedUp.registeredAt().ifPresent(this::registeredAt);
+
+		return this.save();
 	}
 }

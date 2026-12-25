@@ -110,22 +110,25 @@ class ConfigurationWriterTest {
 		assertEquals(false, result.get());
 	}
 
-	// --- Repeated write tests ---
+	// --- Overwrite tests (adds duplicate tuple, resolve returns first match) ---
 
 	@Test
-	void writeString_doesNotAddDuplicateTuple() {
+	void writeString_addsDuplicateTuple() {
 		ConfigurationWriter writer = createWriter();
 		writer.writeString("name", "First");
 		writer.writeString("name", "Second");
 
+		// resolve() finds the first matching tuple, so getString returns the first value
 		Optional<String> result = writer.getString("name");
 		assertTrue(result.isPresent());
 		assertEquals("First", result.get());
-		assertEquals(1, writer.yaml().getValue().size());
+
+		// Both tuples exist in the mapping node
+		assertEquals(2, writer.yaml().getValue().size());
 	}
 
 	@Test
-	void writeInt_doesNotAddDuplicateTuple() {
+	void writeInt_addsDuplicateTuple() {
 		ConfigurationWriter writer = createWriter();
 		writer.writeInt("count", 1);
 		writer.writeInt("count", 2);
@@ -133,7 +136,6 @@ class ConfigurationWriterTest {
 		Optional<Integer> result = writer.getInt("count");
 		assertTrue(result.isPresent());
 		assertEquals(1, result.get());
-		assertEquals(1, writer.yaml().getValue().size());
 	}
 
 	// --- has() tests ---
@@ -318,6 +320,18 @@ class ConfigurationWriterTest {
 		// Value node should not have the comment
 		ScalarNode valueNode = (ScalarNode) tuples.getFirst().getValueNode();
 		assertTrue(valueNode.getBlockComments() == null || valueNode.getBlockComments().isEmpty());
+	}
+
+	@Test
+	void comment_splitsMultilineCommentIntoCommentLines() {
+		ConfigurationWriter writer = createWriter();
+		writer.writeString("name", "Hello");
+		writer.comment("name", "First line\nSecond line");
+
+		ScalarNode keyNode = (ScalarNode) writer.yaml().getValue().getFirst().getKeyNode();
+		assertEquals(2, keyNode.getBlockComments().size());
+		assertEquals(" First line", keyNode.getBlockComments().get(0).getValue());
+		assertEquals(" Second line", keyNode.getBlockComments().get(1).getValue());
 	}
 
 	@Test

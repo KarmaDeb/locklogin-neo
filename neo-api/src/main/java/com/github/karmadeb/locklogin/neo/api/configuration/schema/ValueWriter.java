@@ -1,6 +1,6 @@
 package com.github.karmadeb.locklogin.neo.api.configuration.schema;
 
-import com.github.karmadeb.locklogin.neo.api.SneakyFunction;
+import com.github.karmadeb.locklogin.neo.api.sneaky.SneakyFunction;
 import com.github.karmadeb.locklogin.neo.api.configuration.ConfigWriter;
 import org.jetbrains.annotations.NotNull;
 

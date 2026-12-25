@@ -7,11 +7,14 @@ import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleRegistry;
 import com.github.karmadeb.locklogin.neo.common.YamlPrettyFormatter;
 import com.github.karmadeb.locklogin.neo.common.i18n.bundle.LocalizationBundle;
 import com.github.karmadeb.locklogin.neo.common.i18n.bundle.LocalizationReader;
+import com.github.karmadeb.locklogin.neo.common.i18n.bundle.LocalizationWriter;
+import net.kyori.adventure.translation.GlobalTranslator;
 import org.jetbrains.annotations.NotNull;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.DumperOptions.FlowStyle;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.nodes.*;
 
 import java.io.*;
@@ -46,6 +49,8 @@ public class LocalizationRegistry extends LocaleRegistry {
 	private static final Yaml YAML = new Yaml(LOADER_OPTIONS, DUMPER_OPTIONS);
 
 	private static final ExecutorService EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
+
+	private final Map<Locale, LocalizationWriter> global = new ConcurrentHashMap<>();
 	private final Map<LocaleDir, LinkedHashSet<Localization>> localizations = new ConcurrentHashMap<>();
 	private final Map<LocaleDir, LocalizationBundle> bundles = new ConcurrentHashMap<>();
 
@@ -80,7 +85,31 @@ public class LocalizationRegistry extends LocaleRegistry {
 		return bundle.reader(locale);
 	}
 
+	/**
+	 * Obtain a new localization reader including all the bundles registered
+	 * in the plugin.
+	 *
+	 * @param locale the locale
+	 * @return the locale reader
+	 */
+	public @NotNull LocaleReader bundle(final @NotNull Locale locale) {
+		return global.computeIfAbsent(locale, _ -> {
+			MappingNode virtual = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
+			LocalizationWriter sub = new LocalizationWriter(locale, virtual);
+
+			for (LocalizationBundle bundle : this.bundles.values()) {
+				LocalizationWriter writer = bundle.writer(locale);
+				writer.copyTo(sub);
+			}
+
+			return sub;
+		});
+	}
+
 	public CompletableFuture<Void> translate() {
+		this.bundles.clear();
+		this.global.clear();
+
 		List<CompletableFuture<Void>> tasks = new ArrayList<>();
 
 		for (Map.Entry<LocaleDir, LinkedHashSet<Localization>> entry : this.localizations.entrySet()) {
@@ -101,7 +130,10 @@ public class LocalizationRegistry extends LocaleRegistry {
 			tasks.add(task);
 		}
 
-		return CompletableFuture.allOf(tasks.toArray(new CompletableFuture[0]));
+		return CompletableFuture.allOf(tasks.toArray(new CompletableFuture[0])).thenRun(() -> {
+			NeoTranslationBundle bundle = new NeoTranslationBundle(this);
+			GlobalTranslator.translator().addSource(bundle);
+		});
 	}
 
 	private void mapLocalizationDirectory(final LocaleDir dir, final LinkedHashSet<Localization> parts) throws IOException {
@@ -125,14 +157,19 @@ public class LocalizationRegistry extends LocaleRegistry {
 					locale = Locale.of(code[0], code[1], code[2]);
 				}
 
-				try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-					Node resolved = YAML.compose(reader);
-					if (!(resolved instanceof MappingNode)) {
-						resolved = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
-					}
-
-					readerMap.put(locale, new LocalizationReader(locale, (MappingNode) resolved));
+				String source = Files.readString(file, StandardCharsets.UTF_8);
+				Node resolved;
+				try {
+					resolved = parseYaml(source);
+				} catch (YAMLException ex) {
+					resolved = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
 				}
+
+				if (!(resolved instanceof MappingNode)) {
+					resolved = new MappingNode(Tag.MAP, new ArrayList<>(), FlowStyle.AUTO);
+				}
+
+				readerMap.put(locale, new LocalizationReader(locale, (MappingNode) resolved));
 			}
 		}
 
@@ -155,5 +192,11 @@ public class LocalizationRegistry extends LocaleRegistry {
 				writer.write(YamlPrettyFormatter.format(yaml));
 			}
 		}
+	}
+
+	private static Node parseYaml(final String source) {
+		Yaml parser = new Yaml(LOADER_OPTIONS, DUMPER_OPTIONS);
+		parser.load(source);
+		return parser.compose(new StringReader(source));
 	}
 }

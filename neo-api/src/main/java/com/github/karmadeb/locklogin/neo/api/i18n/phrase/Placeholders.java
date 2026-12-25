@@ -1,7 +1,7 @@
 package com.github.karmadeb.locklogin.neo.api.i18n.phrase;
 
 import com.github.karmadeb.locklogin.neo.api.MultiSingleFunction;
-import com.github.karmadeb.locklogin.neo.api.SneakyFunction;
+import com.github.karmadeb.locklogin.neo.api.sneaky.SneakyFunction;
 import org.jetbrains.annotations.Contract;
 
 import java.util.Arrays;
@@ -133,9 +133,44 @@ public final class Placeholders implements MultiSingleFunction<Phrase, String> {
 				value = Arrays.deepToString((Object[]) value);
 			}
 
-			raw = raw.replace(placeholder, String.valueOf(value));
+			String key = String.format("<%s>", placeholder);
+			raw = raw.replace(key, String.valueOf(value));
 		}
 
-		return raw;
+		return alternateCharColorCode(raw);
+	}
+
+	private static String alternateCharColorCode(final String input) {
+		char[] chars = input.toCharArray();
+		StringBuilder out = new StringBuilder(chars.length);
+		int i = 0;
+
+		while (i < chars.length) {
+			char current = chars[i];
+
+			if (current == '&') {
+				int backslashCount = 0;
+				int pos = i - 1;
+				while (pos >= 0 && chars[pos] == '\\') {
+					backslashCount++;
+					pos--;
+				}
+
+				boolean escapedByBackslash = (backslashCount % 2) == 1;
+				boolean precededByAmpersand = (i > 0 && chars[i - 1] == '&');
+
+				if (!escapedByBackslash && !precededByAmpersand) {
+					out.append('§');
+				} else {
+					out.append(current);
+				}
+			} else {
+				out.append(current);
+			}
+
+			i++;
+		}
+
+		return out.toString();
 	}
 }

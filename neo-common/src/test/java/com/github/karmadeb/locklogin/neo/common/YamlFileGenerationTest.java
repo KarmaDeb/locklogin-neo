@@ -11,8 +11,8 @@ import com.github.karmadeb.locklogin.neo.api.i18n.bundle.LocaleBundle;
 import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleDir;
 import com.github.karmadeb.locklogin.neo.common.config.registry.ConfigurationRegistry;
 import com.github.karmadeb.locklogin.neo.common.i18n.LocalizationRegistry;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 
@@ -28,13 +28,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class YamlFileGenerationTest {
 
-	private final Path tempDir = Path.of("src", "test", "workdir").toAbsolutePath();
+	private final Path workDir = Path.of("src", "test", "workdir").toAbsolutePath();
 
 	@Test
 	void configurationRegistry_generatesReadableEssentialsConfigurations() throws IOException {
 		ConfigurationRegistry registry = new ConfigurationRegistry();
-		ConfigFile pluginConfig = ConfigFile.absolute(tempDir.resolve("config.yml"));
-		ConfigFile cryptoConfig = ConfigFile.absolute(tempDir.resolve("crypto.yml"));
+		ConfigFile pluginConfig = ConfigFile.absolute(workDir.resolve("config.yml"));
+		ConfigFile cryptoConfig = ConfigFile.absolute(workDir.resolve("crypto.yml"));
 
 		registry.append(pluginConfig, configPart(ConfigPath.of("authentication"), YamlFileGenerationTest::writeAuthenticationSchema));
 		registry.append(pluginConfig, configPart(ConfigPath.of("persistence"), YamlFileGenerationTest::writePersistenceSchema));
@@ -92,7 +92,7 @@ class YamlFileGenerationTest {
 
 	@Test
 	void configurationWriter_writesDottedKeysAsNestedYaml() throws IOException {
-		ConfigFile config = ConfigFile.absolute(tempDir.resolve("dotted.yml"));
+		ConfigFile config = ConfigFile.absolute(workDir.resolve("dotted.yml"));
 		ConfigurationRegistry registry = new ConfigurationRegistry();
 		registry.append(config, configPart(ConfigPath.empty(), writer ->
 				writer.writeString("authentication.login.message", "Ready")));
@@ -107,14 +107,28 @@ class YamlFileGenerationTest {
 	}
 
 	@Test
+	void configurationRegistry_regeneratesMalformedYaml() throws IOException {
+		Files.createDirectories(workDir);
+		Path configPath = workDir.resolve("malformed-config.yml");
+		Files.writeString(configPath, "broken: [\n".repeat(100));
+		ConfigFile config = ConfigFile.absolute(configPath);
+		ConfigurationRegistry registry = new ConfigurationRegistry();
+		registry.append(config, configPart(ConfigPath.empty(), writer -> writer.writeString("recovered", "yes")));
+
+		registry.configure().join();
+
+		assertEquals("yes", loadMapping(createYaml(), configPath).get("recovered"));
+	}
+
+	@Test
 	void localizationRegistry_generatesReadableYamlForEachLocale() throws IOException {
-		Path localizationPath = tempDir.resolve("messages");
+		Path localizationPath = workDir.resolve("messages");
 		Files.createDirectories(localizationPath);
 		LocaleDir dir = LocaleDir.absolute(localizationPath);
 		LocalizationRegistry registry = new LocalizationRegistry();
 		registry.append(dir, new Localization() {
 			@Override
-			public void init(final LocaleBundle bundle) {
+			public void init(final @NonNull LocaleBundle bundle) {
 				bundle.writer(Locale.ENGLISH).write("authentication.login.success", "Welcome, {user}!");
 				bundle.writer(Locale.ENGLISH).write("authentication.login.errors", List.of("Invalid password", "Account locked"));
 				bundle.writer(Locale.FRENCH).write("authentication.login.success", "Bienvenue, {user} !");
@@ -137,15 +151,35 @@ class YamlFileGenerationTest {
 		assertEquals(List.of("Invalid password", "Account locked"), frenchLogin.get("errors"));
 	}
 
+	@Test
+	void localizationRegistry_regeneratesMalformedYaml() throws IOException {
+		Path localizationPath = workDir.resolve("malformed-messages");
+		Files.createDirectories(localizationPath);
+		Path englishPath = localizationPath.resolve("localization.en.yml");
+		Files.writeString(englishPath, "broken: [\n".repeat(100));
+		LocaleDir dir = LocaleDir.absolute(localizationPath);
+		LocalizationRegistry registry = new LocalizationRegistry();
+		registry.append(dir, new Localization() {
+			@Override
+			public void init(final @NonNull LocaleBundle bundle) {
+				bundle.writer(Locale.ENGLISH).write("recovered", "yes");
+			}
+		});
+
+		registry.translate().join();
+
+		assertEquals("yes", loadMapping(createYaml(), englishPath).get("recovered"));
+	}
+
 	private static ConfigPart configPart(final ConfigPath path, final Consumer<ConfigWriter> schema) {
 		return new ConfigPart() {
 			@Override
-			public ConfigPath path() {
+			public @NonNull ConfigPath path() {
 				return path;
 			}
 
 			@Override
-			public void init(final ConfigReader reader, final ConfigWriter writer) {
+			public void init(final @NonNull ConfigReader reader, final @NonNull ConfigWriter writer) {
 				schema.accept(writer);
 			}
 		};

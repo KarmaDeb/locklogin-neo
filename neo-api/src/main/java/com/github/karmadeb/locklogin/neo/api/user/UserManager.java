@@ -17,14 +17,13 @@ public interface UserManager<T> {
 
 	/**
 	 * Get the existing session for the specified
-	 * player. If for any reason the player does not yet
-	 * have a session, this method will return an empty
-	 * optional
+	 * player. A player session can NEVER be missing as
+	 * this method should server as a session factory too
 	 * @param player the player
 	 * @return the player session
 	 */
 	@NotNull
-	Optional<? extends AuthSession<T>> session(final @NotNull T player);
+	AuthSession<T> session(final @NotNull T player);
 
 	/**
 	 * Get the existing account for the specified
@@ -36,7 +35,7 @@ public interface UserManager<T> {
 	 * @return the player account fetch task
 	 */
 	@NotNull
-	CompletableFuture<Optional<? extends Account>> account(final @NotNull T player);
+	CompletableFuture<? extends Account> account(final @NotNull T player);
 
 	/**
 	 * Get an existing account by its ID. If no record
