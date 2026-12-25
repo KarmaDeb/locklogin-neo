@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package fenrir.protocol.updater;
+
+import public "protocol/common/updater/update.proto";
+
+option java_package = "com.github.karmadeb.fenrir.protocol.updater";
+option java_outer_classname = "HistoryProto";
+option java_multiple_files = true;
+
+message History {
+  string latest = 1;
+  repeated fenrir.protocol.updater.Update versions = 2;
+}

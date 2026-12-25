@@ -13,17 +13,11 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:6.0.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testRuntimeOnly 'org.bouncycastle:bcprov-jdk18on:1.87'
-    testRuntimeOnly 'org.bouncycastle:bctls-jdk18on:1.87'
     testImplementation 'com.google.code.gson:gson:2.15.0'
-    testImplementation 'net.kyori:adventure-api:4.21.0'
-
-    compileOnly("org.yaml:snakeyaml:2.7")
-    compileOnly("org.bouncycastle:bcprov-jdk18on:1.87")
-    compileOnly("org.bouncycastle:bctls-jdk18on:1.87")
 
     testImplementation("org.yaml:snakeyaml:2.7")
 
+    compileOnly("org.yaml:snakeyaml:2.7")
     implementation(project(':neo-common:bootstrap'))
 }
 

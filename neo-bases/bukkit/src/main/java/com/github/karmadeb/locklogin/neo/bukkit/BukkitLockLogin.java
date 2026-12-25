@@ -5,6 +5,8 @@ import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
 import com.github.karmadeb.locklogin.neo.api.agnostic.ServerPlatform;
 import com.github.karmadeb.locklogin.neo.api.persistence.PersistenceManager;
 import com.github.karmadeb.locklogin.neo.api.persistence.driver.PersistenceDriver;
+import com.github.karmadeb.locklogin.neo.api.protocol.LockLoginProtocol;
+import com.github.karmadeb.locklogin.neo.bukkit.scheduler.LockLoginScheduler;
 import com.github.karmadeb.locklogin.neo.common.NeoServerPlatform;
 import com.github.karmadeb.locklogin.neo.common.config.registry.ConfigurationRegistry;
 import com.github.karmadeb.locklogin.neo.common.i18n.LocalizationRegistry;
@@ -12,21 +14,26 @@ import com.github.karmadeb.locklogin.neo.common.security.NeoHashMethodManager;
 import com.github.karmadeb.locklogin.neo.common.security.authentication.NeoAuthLayerManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Objects;
 
 public final class BukkitLockLogin extends LockLogin<Player> {
 
-	private final String platform;
+	private final ServerPlatform platform;
 	private final ConfigurationRegistry configs = new ConfigurationRegistry();
 	private final LocalizationRegistry locales = new LocalizationRegistry();
 	private final NeoHashMethodManager hashes = new NeoHashMethodManager();
 	private final NeoAuthLayerManager layers = new NeoAuthLayerManager();
 	private PersistenceManager<Player> persistence;
 
-	public BukkitLockLogin(final String platform) {
-		this.platform = Objects.requireNonNull(platform);
+	public BukkitLockLogin(final String platform, final JavaPlugin plugin) {
+		this.platform = new NeoServerPlatform(
+				NamespacedIdentity.create("bukkit", platform),
+				Player.class,
+				Bukkit.getServer().getWorldContainer().toPath().resolve("plugins", "LockLogin"),
+				new LockLoginScheduler(plugin),
+				null
+		);
 	}
 
 	/**
@@ -36,8 +43,7 @@ public final class BukkitLockLogin extends LockLogin<Player> {
 	 */
 	@Override
 	public @NotNull ServerPlatform platform() {
-		return new NeoServerPlatform(NamespacedIdentity.create("bukkit", this.platform),
-				Player.class, Bukkit.getServer().getWorldContainer().toPath().resolve("plugins", "LockLogin"));
+		return this.platform;
 	}
 
 	/**
@@ -88,6 +94,16 @@ public final class BukkitLockLogin extends LockLogin<Player> {
 	@Override
 	public @NotNull NeoAuthLayerManager authLayers() {
 		return this.layers;
+	}
+
+	/**
+	 * Get the current LockLogin protocol
+	 *
+	 * @return the plugin protocol
+	 */
+	@Override
+	public @NotNull LockLoginProtocol protocol() {
+		throw new UnsupportedOperationException("LockLogin protocol does not exist yet!");
 	}
 
 	/**

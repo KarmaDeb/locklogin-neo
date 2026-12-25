@@ -24,12 +24,14 @@ import java.util.Set;
 public final class LockLoginPlugin implements Bootstrap {
 
 	private final JavaPlugin plugin;
-	private final BukkitLockLogin api = new BukkitLockLogin("spigot");
+	private final BukkitLockLogin api;
 	private final EssentialsLoader loader;
 	private final SpigotDecisions decisions;
 	private final BukkitAudiences audience;
 
 	public LockLoginPlugin(final JavaPlugin plugin) {
+		this.api = new BukkitLockLogin("spigot", plugin);
+
 		this.audience = BukkitAudiences.create(plugin);
 		this.plugin = plugin;
 

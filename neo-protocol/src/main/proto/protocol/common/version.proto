@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package fenrir.protocol;
+
+option java_package = "com.github.karmadeb.fenrir.protocol";
+option java_outer_classname = "VersionProto";
+option java_multiple_files = true;
+
+message VersionWrapper {
+  uint64 major = 1;
+  uint64 minor = 2;
+  uint64 patch = 3;
+  string prerelease = 4;
+  string meta = 5;
+}

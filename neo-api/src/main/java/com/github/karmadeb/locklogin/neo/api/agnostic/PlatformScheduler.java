@@ -4,6 +4,7 @@ import com.github.karmadeb.locklogin.neo.api.sneaky.*;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -326,6 +327,11 @@ public interface PlatformScheduler {
 	<B> Task<B> failed(final Throwable cause);
 
 	/**
+	 * Interrupt all the running tasks
+	 */
+	void interrupt();
+
+	/**
 	 * Represents a scheduled task
 	 * @param <T> the task return type
 	 */
@@ -338,9 +344,15 @@ public interface PlatformScheduler {
 
 		/**
 		 * Join the task in the current thread and
-		 * wait for completion
+		 * wait for completion. For repeating tasks, this
+		 * will only wait until the next value, but not for
+		 * every iteration. If the next value is an exception
+		 * it will be thrown in the current thread
+		 * @return the completed value, null for void
+		 * @throws CompletionException for any exception thrown rather
+		 * than a value provided
 		 */
-		void join();
+		T join() throws CompletionException;
 
 		/**
 		 * Get if the task has been canceled
@@ -349,10 +361,12 @@ public interface PlatformScheduler {
 		boolean cancelled();
 
 		/**
-		 * Get if the task has been completed
-		 * @return if the task is completed
+		 * Get if the task has been closed. Cancelling
+		 * a task also closes it, but closing it does not
+		 * cancel it
+		 * @return if the task has been closed
 		 */
-		boolean completed();
+		boolean closed();
 
 		/**
 		 * Schedule an operation after the task

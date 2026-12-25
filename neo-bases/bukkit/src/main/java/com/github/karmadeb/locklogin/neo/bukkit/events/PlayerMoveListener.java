@@ -23,7 +23,7 @@ public final class PlayerMoveListener implements Listener {
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onAnimation(final PlayerAnimationEvent event) {
 		Player player = event.getPlayer();
-		AuthSession<Player> session = api.persistence().users().session(player).orElseThrow();
+		AuthSession<Player> session = api.persistence().users().session(player);
 		if (!session.stage().equals(Stage.FINISHED)) {
 			event.setCancelled(true);
 		}
@@ -32,7 +32,7 @@ public final class PlayerMoveListener implements Listener {
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onInteraction(final PlayerInteractEvent event) {
 		Player player = event.getPlayer();
-		AuthSession<Player> session = api.persistence().users().session(player).orElseThrow();
+		AuthSession<Player> session = api.persistence().users().session(player);
 		if (!session.stage().equals(Stage.FINISHED)) {
 			event.setCancelled(true);
 			event.setUseInteractedBlock(Result.DENY);
@@ -43,7 +43,7 @@ public final class PlayerMoveListener implements Listener {
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onPlayerMove(final PlayerMoveEvent event) {
 		Player player = event.getPlayer();
-		AuthSession<Player> session = api.persistence().users().session(player).orElseThrow();
+		AuthSession<Player> session = api.persistence().users().session(player);
 		if (!session.stage().equals(Stage.FINISHED)) {
 			Location from = event.getFrom();
 			Location to = event.getTo();
@@ -69,7 +69,7 @@ public final class PlayerMoveListener implements Listener {
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onPlayerTeleport(final PlayerTeleportEvent event) {
 		Player player = event.getPlayer();
-		AuthSession<Player> session = api.persistence().users().session(player).orElseThrow();
+		AuthSession<Player> session = api.persistence().users().session(player);
 		if (!session.stage().equals(Stage.FINISHED)) {
 			Location destination = event.getTo();
 			if (destination == null) {

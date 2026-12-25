@@ -72,7 +72,7 @@ public final class Phrase {
 			int i = 0;
 
 			while (i < this.input.length) {
-				if (this.input[i] == '{') {
+				if (this.input[i] == PLACEHOLDER_OPEN) {
 					int backslashCount = 0;
 					int pos = i - 1;
 					while (pos >= 0 && this.input[pos] == '\\') {

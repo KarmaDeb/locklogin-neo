@@ -39,11 +39,11 @@ class PlaceholdersTest {
 	void with_chaining_addsMultipleItems() {
 		parser.with("name", "Alice").with("count", 30).with("place", "Paris");
 
-		Phrase phrase = new Phrase(Locale.ENGLISH, "Hello {name}, {count} items, from {place}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "Hello <name>, <count> items, from <place>");
 		String result = parser.apply(phrase);
 
 		// Placeholders.replace uses the key without braces
-		assertEquals("Hello {Alice}, {30} items, from {Paris}", result);
+		assertEquals("Hello Alice, 30 items, from Paris", result);
 	}
 
 	@Test
@@ -51,10 +51,10 @@ class PlaceholdersTest {
 		parser.with("name", "Alice");
 		parser.with("name", "Bob");
 
-		Phrase phrase = new Phrase(Locale.ENGLISH, "Hello {name}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "Hello <name>");
 		String result = parser.apply(phrase);
 
-		assertEquals("Hello {Bob}", result);
+		assertEquals("Hello Bob", result);
 	}
 
 	// --- apply(Phrase) tests ---
@@ -63,30 +63,30 @@ class PlaceholdersTest {
 	void apply_replacesSinglePlaceholder() {
 		parser.with("username", "Alice");
 
-		Phrase phrase = new Phrase(Locale.ENGLISH, "Hello {username}!");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "Hello <username>!");
 		String result = parser.apply(phrase);
 
-		assertEquals("Hello {Alice}!", result);
+		assertEquals("Hello Alice!", result);
 	}
 
 	@Test
 	void apply_replacesMultiplePlaceholders() {
 		parser.with("greeting", "Welcome").with("name", "Bob");
 
-		Phrase phrase = new Phrase(Locale.ENGLISH, "{greeting}, {name}!");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "<greeting>, <name>!");
 		String result = parser.apply(phrase);
 
-		assertEquals("{Welcome}, {Bob}!", result);
+		assertEquals("Welcome, Bob!", result);
 	}
 
 	@Test
 	void apply_missingPlaceholder_keepsOriginal() {
 		parser.with("name", "Alice");
 
-		Phrase phrase = new Phrase(Locale.ENGLISH, "Hello {name}, age {age}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "Hello <name>, age <age>");
 		String result = parser.apply(phrase);
 
-		assertEquals("Hello {Alice}, age {age}", result);
+		assertEquals("Hello Alice, age <age>", result);
 	}
 
 	@Test
@@ -111,16 +111,16 @@ class PlaceholdersTest {
 		parser.with("name", "Alice");
 
 		Phrase[] phrases = new Phrase[]{
-				new Phrase(Locale.ENGLISH, "Hello {name}"),
-				new Phrase(Locale.ENGLISH, "Hi {name}"),
-				new Phrase(Locale.ENGLISH, "Hey {name}")
+				new Phrase(Locale.ENGLISH, "Hello <name>"),
+				new Phrase(Locale.ENGLISH, "Hi <name>"),
+				new Phrase(Locale.ENGLISH, "Hey <name>")
 		};
 		String[] result = parser.apply(phrases);
 
 		assertEquals(3, result.length);
-		assertEquals("Hello {Alice}", result[0]);
-		assertEquals("Hi {Alice}", result[1]);
-		assertEquals("Hey {Alice}", result[2]);
+		assertEquals("Hello Alice", result[0]);
+		assertEquals("Hi Alice", result[1]);
+		assertEquals("Hey Alice", result[2]);
 	}
 
 	@Test
@@ -140,30 +140,30 @@ class PlaceholdersTest {
 	void apply_integerValue_convertsToString() {
 		parser.with("count", 42);
 
-		Phrase phrase = new Phrase(Locale.ENGLISH, "You have {count} items");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "You have <count> items");
 		String result = parser.apply(phrase);
 
-		assertEquals("You have {42} items", result);
+		assertEquals("You have 42 items", result);
 	}
 
 	@Test
 	void apply_doubleValue_convertsToString() {
 		parser.with("price", 19.99);
 
-		Phrase phrase = new Phrase(Locale.ENGLISH, "Price: ${price}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "Price: $<price>");
 		String result = parser.apply(phrase);
 
-		assertEquals("Price: ${19.99}", result);
+		assertEquals("Price: $19.99", result);
 	}
 
 	@Test
 	void apply_booleanValue_convertsToString() {
 		parser.with("enabled", true);
 
-		Phrase phrase = new Phrase(Locale.ENGLISH, "Status: {enabled}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "Status: <enabled>");
 		String result = parser.apply(phrase);
 
-		assertEquals("Status: {true}", result);
+		assertEquals("Status: true", result);
 	}
 
 	@Test
@@ -179,10 +179,10 @@ class PlaceholdersTest {
 	void apply_arrayValue_convertsToDeepToString() {
 		parser.with("tags", new String[]{"a", "b", "c"});
 
-		Phrase phrase = new Phrase(Locale.ENGLISH, "Tags: {tags}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "Tags: <tags>");
 		String result = parser.apply(phrase);
 
-		assertEquals("Tags: {[a, b, c]}", result);
+		assertEquals("Tags: [a, b, c]", result);
 	}
 
 	// --- registerParser(Class, Function) tests ---
@@ -232,9 +232,9 @@ class PlaceholdersTest {
 	void apply_duplicatePlaceholder_replacesAllOccurrences() {
 		parser.with("name", "Alice");
 
-		Phrase phrase = new Phrase(Locale.ENGLISH, "{name} meets {name}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "<name> meets <name>");
 		String result = parser.apply(phrase);
 
-		assertEquals("{Alice} meets {Alice}", result);
+		assertEquals("Alice meets Alice", result);
 	}
 }

@@ -28,7 +28,7 @@ public final class PlayerDangerEvent implements Listener {
 	public void onEntityTarget(final EntityTargetLivingEntityEvent event) {
 		LivingEntity target = event.getTarget();
 		if (target instanceof Player player) {
-			AuthSession<Player> session = api.persistence().users().session(player).orElseThrow();
+			AuthSession<Player> session = api.persistence().users().session(player);
 			if (!session.stage().equals(Stage.FINISHED)) {
 				event.setCancelled(true);
 			}
@@ -39,7 +39,7 @@ public final class PlayerDangerEvent implements Listener {
 	public void onEntityDamage(final EntityDamageEvent event) {
 		Entity entity = event.getEntity();
 		if (entity instanceof Player player) {
-			AuthSession<Player> session = api.persistence().users().session(player).orElseThrow();
+			AuthSession<Player> session = api.persistence().users().session(player);
 			if (!session.stage().equals(Stage.FINISHED)) {
 				event.setDamage(0.0d);
 				event.setCancelled(true);
@@ -50,7 +50,7 @@ public final class PlayerDangerEvent implements Listener {
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onEntityDead(final PlayerDeathEvent event) {
 		Player player = event.getEntity();
-		AuthSession<Player> session = api.persistence().users().session(player).orElseThrow();
+		AuthSession<Player> session = api.persistence().users().session(player);
 		if (!session.stage().equals(Stage.FINISHED)) {
 			event.setKeepInventory(true);
 			event.setKeepLevel(true);

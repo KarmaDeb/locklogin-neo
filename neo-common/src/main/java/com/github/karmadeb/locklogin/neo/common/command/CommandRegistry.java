@@ -111,7 +111,7 @@ public final class CommandRegistry {
 			});
 
 			timeoutTask.set(api.platform().scheduler().runAsync(() -> {
-				if (!main.completed()) {
+				if (!main.closed()) {
 					sender.sendMessage(Component.translatable(
 							Keys.locklogin.internals.commands.timeout
 					));

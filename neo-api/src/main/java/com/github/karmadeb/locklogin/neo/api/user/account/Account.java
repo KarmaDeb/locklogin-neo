@@ -1,6 +1,9 @@
 package com.github.karmadeb.locklogin.neo.api.user.account;
 
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
+import com.github.karmadeb.locklogin.neo.api.protocol.backup.account.AccountBackup;
+import com.github.karmadeb.locklogin.neo.api.protocol.backup.capable.BackupCapable;
+import io.github.milkdrinkers.javasemver.Version;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.LocalDateTime;
@@ -16,7 +19,17 @@ import java.util.concurrent.CompletableFuture;
  * also requires an open transaction to work.
  */
 @SuppressWarnings("unused")
-public interface Account {
+public interface Account extends BackupCapable<AccountBackup> {
+
+	/**
+	 * The account protocol version. Implementations should use this to determine
+	 * whether an account can be backed up or not. It should not be just an "if version does not
+	 * match", but to compare logic and have knowledge of the schema evolution and its
+	 * backwards compatibility based on the two versions.
+	 * For instance, backing up from a modern version to an old version can be accomplished by
+	 * just ignoring the new fields, or storing them as "metadata" for later recovery
+	 */
+	Version VERSION = Version.of(1, 0, 0);
 
 	NamespacedIdentity SECRET_PASSWORD = NamespacedIdentity.locklogin("password");
 

@@ -41,7 +41,7 @@ class PhraseTest {
 
 	@Test
 	void message_returnsOriginalMessage() {
-		String message = "Hello, {username}!";
+		String message = "Hello, <username>!";
 		Phrase phrase = new Phrase(Locale.ENGLISH, message);
 
 		assertEquals(message, phrase.message());
@@ -65,14 +65,14 @@ class PhraseTest {
 
 	@Test
 	void placeholders_singlePlaceholder_returnsOne() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "Hello {name}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "Hello <name>");
 
 		assertEquals(Set.of("name"), phrase.placeholders());
 	}
 
 	@Test
 	void placeholders_multiplePlaceholders_returnsAll() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "{greeting}, {name}!");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "<greeting>, <name>!");
 
 		Set<String> expected = new java.util.LinkedHashSet<>();
 		expected.add("greeting");
@@ -82,35 +82,35 @@ class PhraseTest {
 
 	@Test
 	void placeholders_duplicatePlaceholder_returnsOnce() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "{name} said hello to {name}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "<name> said hello to <name>");
 
 		assertEquals(Set.of("name"), phrase.placeholders());
 	}
 
 	@Test
 	void placeholders_escapedBrace_notDetected() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "\\{name}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "\\<name>");
 
 		assertTrue(phrase.placeholders().isEmpty());
 	}
 
 	@Test
 	void placeholders_doubleBrace_notDetected() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "{{name}}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "<<name>>");
 
 		assertTrue(phrase.placeholders().isEmpty());
 	}
 
 	@Test
 	void placeholders_tripleBrace_detected() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "{{{name}}}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "<<<name>>>");
 
 		assertEquals(Set.of("name"), phrase.placeholders());
 	}
 
 	@Test
 	void placeholders_mixedContent_returnsPlaceholders() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "You have {count} new {type} messages");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "You have <count> new <type> messages");
 
 		Set<String> expected = new java.util.LinkedHashSet<>();
 		expected.add("count");
@@ -120,35 +120,35 @@ class PhraseTest {
 
 	@Test
 	void placeholders_specialCharactersInKey_detected() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "Value: {user_name-1}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "Value: <user_name-1>");
 
 		assertEquals(Set.of("user_name-1"), phrase.placeholders());
 	}
 
 	@Test
 	void placeholders_emptyBraces_detected() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "Empty: {}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "Empty: <>");
 
 		assertEquals(Set.of(""), phrase.placeholders());
 	}
 
 	@Test
 	void placeholders_unmatchedBrace_notDetected() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "Open { brace");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "Open < brace");
 
 		assertTrue(phrase.placeholders().isEmpty());
 	}
 
 	@Test
 	void placeholders_returnsUnmodifiableSet() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "{key}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "<key>");
 
 		assertThrows(UnsupportedOperationException.class, () -> phrase.placeholders().add("other"));
 	}
 
 	@Test
 	void placeholders_preservesOrder() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "{first} then {second} then {third}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "<first> then <second> then <third>");
 
 		// SequencedSet preserves insertion order
 		List<String> list = new java.util.ArrayList<>(phrase.placeholders());
@@ -160,7 +160,7 @@ class PhraseTest {
 
 	@Test
 	void placeholders_multipleEscaped_notDetected() {
-		Phrase phrase = new Phrase(Locale.ENGLISH, "\\\\{name}");
+		Phrase phrase = new Phrase(Locale.ENGLISH, "\\\\<name>");
 
 		// Two backslashes = escaped backslash, so {name} is a real placeholder
 		assertEquals(Set.of("name"), phrase.placeholders());

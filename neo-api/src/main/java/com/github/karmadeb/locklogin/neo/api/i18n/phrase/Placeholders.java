@@ -133,7 +133,8 @@ public final class Placeholders implements MultiSingleFunction<Phrase, String> {
 				value = Arrays.deepToString((Object[]) value);
 			}
 
-			raw = raw.replace(placeholder, String.valueOf(value));
+			String key = String.format("<%s>", placeholder);
+			raw = raw.replace(key, String.valueOf(value));
 		}
 
 		return alternateCharColorCode(raw);

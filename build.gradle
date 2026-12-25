@@ -53,6 +53,8 @@ subprojects {
                 exclude(module: 'annotations')
             }
             compileOnly("net.kyori:adventure-text-minimessage:5.2.0")
+            testImplementation('net.kyori:adventure-api:4.21.0')
+            testImplementation('net.kyori:adventure-text-minimessage:5.2.0')
         }
     }
 
