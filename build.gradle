@@ -27,6 +27,7 @@ subprojects {
     repositories {
         mavenLocal()
         mavenCentral()
+        maven { url 'https://repo.papermc.io/repository/maven-public/' }
     }
 
     if (project.name != "neo-api") {
