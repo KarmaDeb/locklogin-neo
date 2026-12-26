@@ -32,7 +32,7 @@ public final class BukkitLockLogin extends LockLogin<Player> {
 				Player.class,
 				Bukkit.getServer().getWorldContainer().toPath().resolve("plugins", "LockLogin"),
 				new LockLoginScheduler(plugin),
-				null
+				new LockLoginLogger(plugin)
 		);
 	}
 

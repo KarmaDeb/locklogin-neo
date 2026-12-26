@@ -17,8 +17,13 @@ dependencies {
 
     //noinspection VulnerableLibrariesLocal
     compileOnly(project(':neo-common:bootstrap'))
-
     implementation(project(':neo-bases:bukkit'))
+
+    implementation(project(':neo-common'))
+    implementation(project(':neo-common:bukkit'))
+    implementation(project(':neo-essentials:auth'))
+    implementation(project(':neo-essentials:crypto'))
+    implementation(project(':neo-essentials:jooq'))
 }
 
 test {
@@ -35,7 +40,15 @@ tasks.named('shadowJar') {
         exclude dependency('org.jooq:.*:.*')
         exclude dependency('io.r2dbc:.*:.*')
         exclude dependency('org.reactivestreams:.*:.*')
+        exclude dependency('com.github.karmadeb.neo-common:.*:.*')
     }
+
+    relocate('io.github.milkdrinkers.javasemver', 'com.github.karmadeb.locklogin.neo.lib.javasemver')
+    relocate('org.jooq', 'com.github.karmadeb.locklogin.neo.lib.jooq')
+    relocate('io.r2dbc.spi', 'com.github.karmadeb.locklogin.neo.lib.r2dbc.spi')
+    relocate('org.reactivestreams', 'com.github.karmadeb.locklogin.neo.lib.reactive.streams')
+    relocate('net.kyori', 'com.github.karmadeb.locklogin.neo.lib.kyori')
+    relocate('me.lucko.commodore', 'com.github.karmadeb.locklogin.neo.lib.commodore')
 }
 
 artifacts {

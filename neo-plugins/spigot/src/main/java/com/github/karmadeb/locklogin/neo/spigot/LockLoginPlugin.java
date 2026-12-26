@@ -2,6 +2,7 @@ package com.github.karmadeb.locklogin.neo.spigot;
 
 import com.github.karmadeb.locklogin.neo.api.LockLogin.Stage;
 import com.github.karmadeb.locklogin.neo.api.persistence.PersistenceManager;
+import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapterFactory;
 import com.github.karmadeb.locklogin.neo.bukkit.BukkitLockLogin;
 import com.github.karmadeb.locklogin.neo.bukkit.EssentialsLoader;
 import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerChatListener;
@@ -11,9 +12,11 @@ import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerRespawnListener;
 import com.github.karmadeb.locklogin.neo.bukkit.limbo.LimboLocation;
 import com.github.karmadeb.locklogin.neo.common.bootstrap.Bootstrap;
 import com.github.karmadeb.locklogin.neo.common.bukkit.audience.BukkitAudience;
+import com.github.karmadeb.locklogin.neo.common.bukkit.bridge.BukkitPlayerAdapter;
 import com.github.karmadeb.locklogin.neo.spigot.event.PlayerSpawnEvent;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.PluginManager;
@@ -40,6 +43,7 @@ public final class LockLoginPlugin implements Bootstrap {
 		this.decisions = new SpigotDecisions(plugin);
 
 		BukkitAudience.register(this.audience);
+		PlayerAdapterFactory.register(OfflinePlayer.class, BukkitPlayerAdapter::new);
 	}
 
 	@Override

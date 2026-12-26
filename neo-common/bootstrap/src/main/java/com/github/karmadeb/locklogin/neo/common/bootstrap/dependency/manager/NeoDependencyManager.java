@@ -19,8 +19,11 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
+import java.util.logging.Logger;
 
 public final class NeoDependencyManager implements DependencyManager {
+
+	private static final Logger LOGGER = Logger.getLogger("LockLogin");
 
 	private final DependencyRegistry registry;
 	private final Path cacheDirectory;
@@ -80,11 +83,11 @@ public final class NeoDependencyManager implements DependencyManager {
 		}
 	}
 
-	@SuppressWarnings("CallToPrintStackTrace")
 	@Override
 	public void loadDependencies(final Set<Dependency> dependencies) {
 		CountDownLatch latch = new CountDownLatch(dependencies.size());
 
+		RuntimeException group = new RuntimeException("Failed to load some dependencies");
 		for (Dependency dependency : dependencies) {
 			if (this.loaded.containsKey(dependency)) {
 				latch.countDown();
@@ -93,9 +96,11 @@ public final class NeoDependencyManager implements DependencyManager {
 
 			this.loadingExecutor.execute(() -> {
 				try {
+					LOGGER.info("Loading dependency " + dependency.name());
 					loadDependency(dependency);
+					LOGGER.info("Successfully loaded dependency " + dependency.name());
 				} catch (Throwable e) {
-					new RuntimeException("Unable to load dependency " + dependency.name(), e).printStackTrace();
+					group.addSuppressed(new RuntimeException("Unable to load dependency " + dependency.name(), e));
 				} finally {
 					latch.countDown();
 				}
@@ -104,6 +109,9 @@ public final class NeoDependencyManager implements DependencyManager {
 
 		try {
 			latch.await();
+			if (group.getSuppressed().length > 0) {
+				throw group;
+			}
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 		}
@@ -118,6 +126,7 @@ public final class NeoDependencyManager implements DependencyManager {
 		this.loaded.put(dependency, file);
 
 		if (this.classPathAppender != null && this.registry.shouldAutoLoad(dependency)) {
+    		LOGGER.info("Injecting dependency " + dependency.name() + " (" + file.getFileName() + ") into classpath");
 			this.classPathAppender.append(file);
 		}
 	}
@@ -128,10 +137,12 @@ public final class NeoDependencyManager implements DependencyManager {
 			return file;
 		}
 
+		LOGGER.info("Dependency " + dependency.name() + " not found locally. Downloading");
 		DownloadException lastError = null;
 		for (Repository repo : this.repositories) {
 			try {
 				repo.download(dependency, file);
+				LOGGER.info("Downloaded dependency " + dependency.name() + " from " + repo.name());
 				return file;
 			} catch (DownloadException e) {
 				lastError = e;
@@ -161,9 +172,7 @@ public final class NeoDependencyManager implements DependencyManager {
 	}
 
 	private static Path setupCacheDirectory() {
-		LockLogin<?> api = LockLogin.get();
-
-		Path cacheDirectory = api.platform().directory().resolve("libs");
+		Path cacheDirectory = Path.of("plugins", "LockLogin", "libs");
 		try {
 			Files.createDirectories(cacheDirectory);
 		} catch (IOException e) {

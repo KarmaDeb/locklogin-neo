@@ -26,7 +26,7 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			.build();
 
 	public static final Dependency BOUNCY_CASTLE_PROVIDER = new Dependency(
-			"BOUNCY_CASTLE",
+			"BOUNCY_CASTLE_PROVIDER",
 			"org{}bouncycastle",
 			"bcprov-jdk18on",
 			"1.87",
@@ -34,7 +34,7 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 	);
 
 	public static final Dependency BOUNCY_CASTLE_TLS = new Dependency(
-			"BOUNCY_CASTLE",
+			"BOUNCY_CASTLE_TLS",
 			"org{}bouncycastle",
 			"bctls-jdk18on",
 			"1.87",
@@ -93,23 +93,41 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			"me.lucko",
 			"adventure-api",
 			"4.21.0",
-			Relocation.of("adventure", "net{}kyori{}adventure")
+			Relocation.of("kyori", "net{}kyori"),
+			Relocation.of("kyori.jspecify", "org{}jspecify"),
+			Relocation.of("kyori.google", "com{}google")
+	);
+
+	public static final Dependency ADVENTURE_PLATFORM_API = new Dependency(
+			"ADVENTURE_PLATFORM_API",
+			"net{}kyori",
+			"adventure-platform-api",
+			"4.4.0",
+			Relocation.of("kyori", "net{}kyori")
+	);
+
+	public static final Dependency ADVENTURE_PLATFORM_FACET = new Dependency(
+			"ADVENTURE_PLATFORM_FACET",
+			"net{}kyori",
+			"adventure-platform-facet",
+			"4.4.0",
+			Relocation.of("kyori", "net{}kyori")
 	);
 
 	public static final Dependency ADVENTURE_PLATFORM_BUKKIT = new Dependency(
 			"ADVENTURE_PLATFORM_BUKKIT",
-			"me.lucko",
+			"net{}kyori",
 			"adventure-platform-bukkit",
 			"4.4.0",
-			Relocation.of("adventure", "net{}kyori{}adventure")
+			Relocation.of("kyori", "net{}kyori")
 	);
 
 	public static final Dependency ADVENTURE_PLATFORM_BUNGEE = new Dependency(
 			"ADVENTURE_PLATFORM_BUNGEE",
-			"me.lucko",
+			"net{}kyori",
 			"adventure-platform-bungeecord",
 			"4.4.1",
-			Relocation.of("adventure", "net{}kyori{}adventure")
+			Relocation.of("kyori", "net{}kyori")
 	);
 
 	private static final List<Dependency> dependencies = List.of(
@@ -122,6 +140,8 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			R2DBC,
 			REACTIVE_STREAMS,
 			ADVENTURE_API,
+			ADVENTURE_PLATFORM_API,
+			ADVENTURE_PLATFORM_FACET,
 			ADVENTURE_PLATFORM_BUKKIT,
 			ADVENTURE_PLATFORM_BUNGEE
 	);
@@ -189,6 +209,8 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 	}
 
 	private static byte[] downloadChecksum(String mavenRepo) {
+		RuntimeException group = new RuntimeException("Failed to download checksum");
+
 		for (Repository repository : Repository.values()) {
 			URI checksumURI = URI.create(repository.url() + mavenRepo + ".sha1");
 
@@ -197,16 +219,17 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			try {
 				HttpResponse<String> response = HTTP_CLIENT.send(request, BodyHandlers.ofString(StandardCharsets.UTF_8));
 				if (response.statusCode() >= 200 && response.statusCode() <= 299) {
-					return HexFormat.of().parseHex(response.body());
+					String content = response.body().trim().strip();
+					return HexFormat.of().parseHex(content);
 				}
 
 				throw new RuntimeException("Failed to fetch " + checksumURI + ". " + response.statusCode() + ": " +
 						response.body());
 			} catch (IOException | InterruptedException ex) {
-				ex.printStackTrace();
+				group.addSuppressed(ex);
 			}
 		}
 
-		throw new RuntimeException("Failed to download checksum");
+		throw group;
 	}
 }

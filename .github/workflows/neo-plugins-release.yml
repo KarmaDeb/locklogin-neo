@@ -89,7 +89,12 @@ jobs:
           release_version="${PROJECT_VERSION}+${SHORT_SHA}"
           tag_prefix="neo-plugins-${module_name}"
           tag="${tag_prefix}-${release_version}"
-          artifact=$(find "neo-plugins/${module_name}/build/libs" -maxdepth 1 -type f -name '*.jar' -print -quit)
+          artifact=$(find "neo-plugins/${module_name}/build/libs" -maxdepth 1 -type f \
+            -name 'locklogin-neo*.jar' \
+            ! -name '*-plain.jar' \
+            ! -name '*-sources.jar' \
+            ! -name '*-javadoc.jar' \
+            -print -quit)
           if [ -z "$artifact" ]; then
             echo "No JAR artifact found for ${MODULE_PATH}" | tee -a build.log
             exit 1

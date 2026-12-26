@@ -123,6 +123,8 @@ public final class BootstrapLoader extends URLClassLoader {
 		}
 	}
 
+
+
 	@Override
 	protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
 		synchronized (getClassLoadingLock(name)) {
@@ -136,6 +138,7 @@ public final class BootstrapLoader extends URLClassLoader {
 			} catch (ClassNotFoundException e) {
 				clazz = super.loadClass(name, false);
 			}
+
 			if (resolve) {
 				resolveClass(clazz);
 			}

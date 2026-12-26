@@ -7,6 +7,7 @@ import com.github.karmadeb.locklogin.neo.api.i18n.bundle.LocaleReader;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
+import java.util.ResourceBundle;
 
 /**
  * The config registry holds all the configuration
