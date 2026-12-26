@@ -1,6 +1,5 @@
 package com.github.karmadeb.locklogin.neo.common.bootstrap.dependency.manager;
 
-import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.common.bootstrap.BootstrapLoader;
 import com.github.karmadeb.locklogin.neo.common.bootstrap.dependency.Dependency;
 import com.github.karmadeb.locklogin.neo.common.bootstrap.dependency.DependencyRegistry;
@@ -12,10 +11,12 @@ import com.github.karmadeb.locklogin.neo.common.bootstrap.relocation.Relocator;
 import com.google.common.collect.ImmutableSet;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
@@ -134,10 +135,18 @@ public final class NeoDependencyManager implements DependencyManager {
 	private Path downloadDependency(Dependency dependency) throws DownloadException {
 		Path file = this.cacheDirectory.resolve(dependency.fileName(null));
 		if (Files.exists(file)) {
-			return file;
+			byte[] checksum = dependency.checksum();
+			try {
+				byte[] calculated = this.calculateSha1(file);
+				if (MessageDigest.isEqual(checksum, calculated)) {
+					return file;
+				}
+			} catch (Exception e) {
+				throw new RuntimeException(e);
+			}
 		}
 
-		LOGGER.info("Dependency " + dependency.name() + " not found locally. Downloading");
+		LOGGER.info("Dependency " + dependency.name() + " not found locally or is outdated. Downloading");
 		DownloadException lastError = null;
 		for (Repository repo : this.repositories) {
 			try {
@@ -202,5 +211,18 @@ public final class NeoDependencyManager implements DependencyManager {
 		if (firstEx != null) {
 			firstEx.printStackTrace();
 		}
+	}
+
+	private byte[] calculateSha1(final Path file) throws Exception {
+		MessageDigest digest = MessageDigest.getInstance("SHA-1");
+		try (InputStream reader = Files.newInputStream(file)) {
+			byte[] buffer = new byte[4096];
+			int read;
+			while ((read = reader.read(buffer, 0, buffer.length)) != -1) {
+				digest.update(buffer, 0, read);
+			}
+		}
+
+		return digest.digest();
 	}
 }

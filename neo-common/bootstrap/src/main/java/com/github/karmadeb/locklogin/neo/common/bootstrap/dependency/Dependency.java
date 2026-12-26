@@ -25,6 +25,34 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			.version(Version.HTTP_2)
 			.build();
 
+	public static final Dependency DRIVER_POSTGRESQL = new Dependency(
+			"POSTGRESQL",
+			"org.postgresql",
+			"postgresql",
+			"42.7.5"
+	);
+
+	public static final Dependency DRIVER_MARIADB = new Dependency(
+			"MARIADB",
+			"org.mariadb.jdbc",
+			"mariadb-java-client",
+			"4.0.0"
+	);
+
+	public static final Dependency DRIVER_MYSQL = new Dependency(
+			"MYSQL",
+			"com.mysql",
+			"mysql-connector-j",
+			"26.10.0"
+	);
+
+	public static final Dependency DRIVER_SQLITE = new Dependency(
+			"SQLITE",
+			"org.xerial",
+			"sqlite-jdbc",
+			"3.55.0.0"
+	);
+
 	public static final Dependency BOUNCY_CASTLE_PROVIDER = new Dependency(
 			"BOUNCY_CASTLE_PROVIDER",
 			"org{}bouncycastle",
@@ -60,6 +88,14 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			"me.lucko",
 			"jar-relocator",
 			"1.7"
+	);
+
+	public static final Dependency APACHE_COMMONS_VALIDATOR = new Dependency(
+			"APACHE_COMMONS_VALIDATOR",
+			"commons-validator",
+			"commons-validator",
+			"1.11.0",
+			Relocation.of("validator", "org{}apache{}commons{}validator")
 	);
 
 	public static final Dependency JOOQ = new Dependency(
@@ -131,11 +167,16 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 	);
 
 	private static final List<Dependency> dependencies = List.of(
+			DRIVER_POSTGRESQL,
+			DRIVER_MARIADB,
+			DRIVER_MYSQL,
+			DRIVER_SQLITE,
 			BOUNCY_CASTLE_PROVIDER,
 			BOUNCY_CASTLE_TLS,
 			ASM,
 			ASM_COMMONS,
 			JAR_RELOCATOR,
+			APACHE_COMMONS_VALIDATOR,
 			JOOQ,
 			R2DBC,
 			REACTIVE_STREAMS,

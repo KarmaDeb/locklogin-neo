@@ -38,7 +38,7 @@ public final class JooQEntrypoint {
 				.orElseThrow(() -> new NoSuchElementException("Driver not supported: " + configuration.dialect()));
 
 		NamespacedIdentity id = api.platform().id();
-		PersistenceManager manager = switch (id.resource()) {
+		PersistenceManager manager = switch (id.namespace()) {
 			case "bukkit" -> new JooQBukkitPersistence(driver);
 			case "proxy" -> {
 				switch (id.resource()) {

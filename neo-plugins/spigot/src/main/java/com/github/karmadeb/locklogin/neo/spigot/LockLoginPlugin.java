@@ -13,6 +13,7 @@ import com.github.karmadeb.locklogin.neo.bukkit.limbo.LimboLocation;
 import com.github.karmadeb.locklogin.neo.common.bootstrap.Bootstrap;
 import com.github.karmadeb.locklogin.neo.common.bukkit.audience.BukkitAudience;
 import com.github.karmadeb.locklogin.neo.common.bukkit.bridge.BukkitPlayerAdapter;
+import com.github.karmadeb.locklogin.neo.common.bukkit.command.RuntimeCommandManager;
 import com.github.karmadeb.locklogin.neo.spigot.event.PlayerSpawnEvent;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import org.bukkit.Bukkit;
@@ -30,30 +31,34 @@ public final class LockLoginPlugin implements Bootstrap {
 	private final BukkitLockLogin api;
 	private final EssentialsLoader loader;
 	private final SpigotDecisions decisions;
-	private final BukkitAudiences audience;
+
+	private BukkitAudiences audience;
 
 	public LockLoginPlugin(final JavaPlugin plugin) {
 		this.api = new BukkitLockLogin("spigot", plugin);
 
-		this.audience = BukkitAudiences.create(plugin);
 		this.plugin = plugin;
 
 		api.registerAsProvider();
 		this.loader = new EssentialsLoader(plugin);
 		this.decisions = new SpigotDecisions(plugin);
 
-		BukkitAudience.register(this.audience);
 		PlayerAdapterFactory.register(OfflinePlayer.class, BukkitPlayerAdapter::new);
 	}
 
 	@Override
 	public void onLoad() {
+		new RuntimeCommandManager().registerManager();
+
 		api.setStage(Stage.CONFIGURATION);
 		loader.configure();
 	}
 
 	@Override
 	public void onEnable() {
+		this.audience = BukkitAudiences.create(plugin);
+		BukkitAudience.register(this.audience);
+
 		LimboLocation.setup();
 		api.configurations().configure().join();
 		api.localizations().translate().join();
@@ -84,6 +89,8 @@ public final class LockLoginPlugin implements Bootstrap {
 	@Override
 	public void onDisable() {
 		HandlerList.unregisterAll(this.plugin);
-		this.audience.close();
+		if (this.audience != null) {
+			this.audience.close();
+		}
 	}
 }

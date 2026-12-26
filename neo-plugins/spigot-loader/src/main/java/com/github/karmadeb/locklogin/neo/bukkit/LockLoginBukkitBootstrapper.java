@@ -28,8 +28,14 @@ public final class LockLoginBukkitBootstrapper extends JavaPlugin {
 	public void onLoad() {
 		try (DependencyManager manager = new NeoDependencyManager(this.loader, Executors.newVirtualThreadPerTaskExecutor())) {
 			manager.loadDependencies(Set.of(
+					Dependency.DRIVER_POSTGRESQL,
+					Dependency.DRIVER_MARIADB,
+					Dependency.DRIVER_MYSQL,
+					Dependency.DRIVER_SQLITE,
+
 					Dependency.BOUNCY_CASTLE_PROVIDER,
 					Dependency.BOUNCY_CASTLE_TLS,
+					Dependency.APACHE_COMMONS_VALIDATOR,
 					Dependency.JOOQ,
 					Dependency.R2DBC,
 					Dependency.REACTIVE_STREAMS,

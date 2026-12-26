@@ -26,10 +26,10 @@ dependencies {
     compileOnly("com.mysql:mysql-connector-j:26.10.0")
     compileOnly("org.mariadb.jdbc:mariadb-java-client:4.0.0")
     compileOnly("org.xerial:sqlite-jdbc:3.54.1.0")
-    compileOnly("org.postgresql:postgresql:42.7.14")
+    compileOnly("org.postgresql:postgresql:42.7.15")
 
     // Special definitions
-    jooqGenerator("org.postgresql:postgresql:42.7.14")
+    jooqGenerator("org.postgresql:postgresql:42.7.15")
 }
 
 test {

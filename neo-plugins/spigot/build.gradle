@@ -40,7 +40,7 @@ tasks.named('shadowJar') {
         exclude dependency('org.jooq:.*:.*')
         exclude dependency('io.r2dbc:.*:.*')
         exclude dependency('org.reactivestreams:.*:.*')
-        exclude dependency('com.github.karmadeb.neo-common:.*:.*')
+        exclude dependency('com.github.karmadeb.neo-common:bootstrap:.*')
     }
 
     relocate('io.github.milkdrinkers.javasemver', 'com.github.karmadeb.locklogin.neo.lib.javasemver')
@@ -49,6 +49,7 @@ tasks.named('shadowJar') {
     relocate('org.reactivestreams', 'com.github.karmadeb.locklogin.neo.lib.reactive.streams')
     relocate('net.kyori', 'com.github.karmadeb.locklogin.neo.lib.kyori')
     relocate('me.lucko.commodore', 'com.github.karmadeb.locklogin.neo.lib.commodore')
+    relocate('org.apache.commons.validator', 'com.github.karmadeb.locklogin.neo.lib.validator')
 }
 
 artifacts {

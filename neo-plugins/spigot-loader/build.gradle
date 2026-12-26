@@ -68,6 +68,7 @@ tasks.named('shadowJar') {
     relocate('org.reactivestreams', 'com.github.karmadeb.locklogin.neo.lib.reactive.streams')
     relocate('net.kyori', 'com.github.karmadeb.locklogin.neo.lib.kyori')
     relocate('me.lucko.commodore', 'com.github.karmadeb.locklogin.neo.lib.commodore')
+    relocate('org.apache.commons.validator', 'com.github.karmadeb.locklogin.neo.lib.validator')
 }
 
 artifacts {

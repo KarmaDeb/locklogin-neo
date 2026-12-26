@@ -138,6 +138,9 @@ public class LocalizationRegistry extends LocaleRegistry {
 
 	private void mapLocalizationDirectory(final LocaleDir dir, final LinkedHashSet<Localization> parts) throws IOException {
 		Path path = dir.path();
+		if (!Files.exists(path)) {
+			Files.createDirectories(path);
+		}
 
 		Map<Locale, LocalizationReader> readerMap = new LinkedHashMap<>();
 		try (Stream<Path> s = Files.list(path).filter(Files::isRegularFile).filter(f -> {
