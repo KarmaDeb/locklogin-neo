@@ -268,6 +268,11 @@ public final class PlayerObserver extends Observer<Player> {
 		if (this.future != null) {
 			this.future.cancel(true);
 		}
+
+		Player online = Bukkit.getPlayer(player);
+		if (online != null) {
+			online.removeMetadata("locklogin:observer", this.plugin);
+		}
 	}
 
 	private <T extends Event> void registerEvent(final Class<T> event, final PlayerHandle handle) {

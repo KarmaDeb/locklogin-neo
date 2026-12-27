@@ -39,7 +39,8 @@ public final class NeoTranslationBundle extends MiniMessageTranslator {
 	 */
 	@Override
 	protected @NotNull String getMiniMessageString(final @NotNull String key, final @NotNull Locale locale) {
-		LocaleReader reader = this.registry.bundle(locale);
+		Locale simplified = Locale.of(locale.getLanguage());
+		LocaleReader reader = this.registry.bundle(simplified);
 		Phrase[] phrases = reader.get(key);
 
 		return String.join("\n", placeholders.apply(phrases));
@@ -69,7 +70,9 @@ public final class NeoTranslationBundle extends MiniMessageTranslator {
 	 */
 	@Override
 	public boolean canTranslate(final @NotNull String key, final @NotNull Locale locale) {
-		LocaleReader reader = registry.bundle(locale);
+		Locale simplified = Locale.of(locale.getLanguage());
+
+		LocaleReader reader = registry.bundle(simplified);
 		return reader.defined(key);
 	}
 }

@@ -1,7 +1,10 @@
 package com.github.karmadeb.locklogin.neo.common.command.sender;
 
+import com.github.karmadeb.locklogin.neo.common.i18n.keys.Keys;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
+import net.kyori.adventure.text.minimessage.translation.Argument;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -78,7 +81,11 @@ public abstract class AgnosticCommandSender {
 	 */
 	@Contract("null -> fail")
 	public void sendMessage(final Component component) {
-		this.audience.sendMessage(Objects.requireNonNull(component));
+		this.audience.sendMessage(Component.join(
+				JoinConfiguration.noSeparators(),
+				Component.translatable(Keys.locklogin.internals.prefix),
+				component
+		));
 	}
 
 	/**

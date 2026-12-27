@@ -16,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 
 public final class NeoAuthSession<T> implements AuthSession<T> {
@@ -27,6 +28,7 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 
 	private final Class<T> type;
 
+	private final AtomicReference<AuthLayer<T>> layer = new AtomicReference<>();
 	private final SortedDuplexMap<NamespacedIdentity, AuthLayer<T>> layers = new SortedDuplexMap<>();
 	private final Set<NamespacedIdentity> disabled = new HashSet<>();
 	private final Set<BiConsumer<Boolean, HookFailure>> handlers = new LinkedHashSet<>();
@@ -53,6 +55,17 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 		for (AuthLayer<?> layer : sortTopologically(layers)) {
 			this.add(layer);
 		}
+	}
+
+	/**
+	 * Get the active authentication layer
+	 * on this session
+	 *
+	 * @return the current layer
+	 */
+	@Override
+	public @NotNull Optional<AuthLayer<T>> layer() {
+		return Optional.ofNullable(this.layer.get());
 	}
 
 	/**
@@ -294,6 +307,7 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 		}
 
 		this.stage = Stage.PENDING;
+		this.layer.set(layer);
 
 		Hook await = layer.challenge(player);
 		await.onSuccess(() -> {

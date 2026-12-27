@@ -200,7 +200,7 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			"4.21.0",
 			Relocation.of("kyori", "net{}kyori"),
 			Relocation.of("kyori.jspecify", "org{}jspecify"),
-			Relocation.of("kyori.google", "com{}google")
+			Relocation.of("kyori.google", "com{}google{}auto")
 	);
 
 	public static final Dependency ADVENTURE_PLATFORM_API = new Dependency(

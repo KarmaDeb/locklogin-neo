@@ -9,13 +9,15 @@ import org.jetbrains.annotations.NotNull;
  * scheduling ticking tasks
  * @param <T> the object type
  */
+@FunctionalInterface
 public interface Routine<T> {
 
 	/**
 	 * Run the routine
 	 * @param entity the attached entity
+	 * @param handle the routine handle
 	 * @throws Exception if there's a problem during routine
 	 * execution
 	 */
-	void run(final @NotNull T entity) throws Exception;
+	void run(final @NotNull T entity, final @NotNull RoutineHandle<? extends T> handle) throws Exception;
 }

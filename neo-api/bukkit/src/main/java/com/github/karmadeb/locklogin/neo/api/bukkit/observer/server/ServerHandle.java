@@ -54,7 +54,7 @@ public final class ServerHandle implements RoutineHandle<Server>, Listener {
 
 	public void run(final Server player) {
 		try {
-			routine.run(player);
+			routine.run(player, this);
 		} catch (Exception ex) {
 			this.plugin.getLogger().log(Level.SEVERE, ex, () -> "Failed to execute routine");
 		}

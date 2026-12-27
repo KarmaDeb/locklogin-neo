@@ -7,10 +7,14 @@ import com.github.karmadeb.locklogin.neo.api.bukkit.observer.server.ServerObserv
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
+import org.bukkit.metadata.FixedMetadataValue;
+import org.bukkit.metadata.MetadataValue;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.*;
@@ -128,8 +132,26 @@ public abstract class Observer<T> {
 	 * @return the player observer
 	 */
 	@Contract("null, _ -> fail; _, null -> fail")
-	static Observer<Player> forPlayer(final JavaPlugin owner, final Player player) {
-		return new PlayerObserver(owner, player);
+	public static Observer<Player> forPlayer(final JavaPlugin owner, final Player player) {
+		List<MetadataValue> observers = player.getMetadata("locklogin:observer");
+		for (MetadataValue value : observers) {
+			Plugin owning = value.getOwningPlugin();
+		    if (!Objects.equals(owner, owning)) {
+				continue;
+			}
+
+			Object raw = value.value();
+			if (!(raw instanceof PlayerObserver playerObserver)) {
+				continue;
+			}
+
+			return playerObserver;
+		}
+
+		PlayerObserver observer = new PlayerObserver(owner, player);
+		player.setMetadata("locklogin:observer", new FixedMetadataValue(owner, observer));
+
+		return observer;
 	}
 
 	/**
@@ -138,7 +160,7 @@ public abstract class Observer<T> {
 	 * @return the server observer
 	 */
 	@Contract("null -> fail")
-	static Observer<Server> server(final JavaPlugin owner) {
+	public static Observer<Server> server(final JavaPlugin owner) {
 		return new ServerObserver(owner);
 	}
 }

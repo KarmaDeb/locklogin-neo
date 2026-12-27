@@ -8,6 +8,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandMap;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -31,6 +32,7 @@ public final class RuntimeCommandManager extends CommandManager<Command> {
 	 */
 	@Override
 	public @NonNull Optional<Command> register(final @NotNull CommandRunner runner, final @NotNull String description) {
+		api.platform().logger().info(String.format("Registering command %s", runner.label()));
 		Objects.requireNonNull(runner);
 		Objects.requireNonNull(description);
 
@@ -41,14 +43,21 @@ public final class RuntimeCommandManager extends CommandManager<Command> {
 
 				CommandMap map = (CommandMap) commandMap.get(Bukkit.getServer());
 				if (map.getCommand(runner.label()) != null) {
+					api.platform().logger().info(String.format("Failed to register command %s. Command already exists",
+							runner.label()));
 					return Optional.empty();
 				}
 
 				BukkitCommandRunner command = new BukkitCommandRunner(runner, description);
 				map.register("locklogin", command);
+				command.register(map);
+
+				try {
+					Bukkit.getServer().getClass().getMethod("syncCommands").invoke(Bukkit.getServer());
+				} catch (NoSuchMethodException ignored) {}
+
 				api.platform().logger().info(String.format("Registered runtime command locklogin:%s",
 						runner.label()));
-
 				return Optional.of(command);
 			} catch (ReflectiveOperationException ex) {
 				api.platform().logger().error(String.format("Failed to register command %s into Bukkit platform",

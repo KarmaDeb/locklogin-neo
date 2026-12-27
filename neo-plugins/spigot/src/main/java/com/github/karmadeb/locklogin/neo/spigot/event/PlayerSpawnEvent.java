@@ -1,6 +1,8 @@
 package com.github.karmadeb.locklogin.neo.spigot.event;
 
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
+import com.github.karmadeb.locklogin.neo.api.bukkit.observer.Observer;
+import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
 import com.github.karmadeb.locklogin.neo.bukkit.limbo.LimboLocation;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -30,7 +32,11 @@ public final class PlayerSpawnEvent implements Listener {
 		event.setSpawnLocation(location.limbo());
 		location.save(targetLocation);
 
-		api.persistence().users().session(player).then((rs, fail) -> {
+		AuthSession<Player> session = api.persistence().users().session(player);
+		Observer<Player> observer = Observer.forPlayer(plugin, player);
+		// TODO: Add a repeated task to ask to authenticate
+
+		session.then((rs, fail) -> {
 			if (rs) {
 				location.restore();
 				return;

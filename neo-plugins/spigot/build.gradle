@@ -13,6 +13,8 @@ repositories {
 dependencies {
     //noinspection VulnerableLibrariesLocal
     compileOnly(project(':neo-common:bootstrap'))
+    compileOnly(project(':neo-api:bukkit'))
+
     implementation(project(':neo-bases:bukkit'))
 
     implementation(project(':neo-common'))

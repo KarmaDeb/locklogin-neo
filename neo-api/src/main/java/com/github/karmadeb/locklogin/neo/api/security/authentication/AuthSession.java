@@ -50,6 +50,14 @@ public interface AuthSession<T> extends Future<Boolean> {
 	}
 
 	/**
+	 * Get the active authentication layer
+	 * on this session
+	 * @return the current layer
+	 */
+	@NotNull
+	Optional<AuthLayer<T>> layer();
+
+	/**
 	 * Get the current session stage
 	 * @return the stage of the session
 	 */

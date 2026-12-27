@@ -9,21 +9,28 @@ import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
 import com.github.karmadeb.locklogin.neo.common.auth.locale.AuthLocale;
 import com.github.karmadeb.locklogin.neo.common.auth.layer.PasswordLoginLayer;
 import com.github.karmadeb.locklogin.neo.common.auth.layer.PasswordRegisterLayer;
+import com.github.karmadeb.locklogin.neo.common.bukkit.command.RuntimeCommandManager;
 import com.github.karmadeb.locklogin.neo.common.command.CommandManager;
+import com.github.karmadeb.locklogin.neo.common.command.runner.CommandRunner;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import me.lucko.commodore.Commodore;
 import me.lucko.commodore.CommodoreProvider;
 import me.lucko.commodore.file.CommodoreFileReader;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
+import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 @SuppressWarnings("unused")
 public final class AuthEntrypoint {
 
 	public static final String CHALLENGE_METADATA_KEY = "neo-challenge";
+	private static final AtomicBoolean NOTICED = new AtomicBoolean(false);
 
 	/**
 	 * Logic to run after an extension has been loaded. This does not
@@ -50,21 +57,28 @@ public final class AuthEntrypoint {
 		api.authLayers().register(new PasswordRegisterLayer(config));
 		api.authLayers().register(new PasswordLoginLayer(config));
 
-		CommandManager<Command> manager = CommandManager.get();
+		registerCommand(plugin, () -> new LoginCommand(config));
+		registerCommand(plugin, () -> new RegisterCommand(config));
+	}
 
-		manager.register(new LoginCommand(config),
-				"The command used for authenticating into an account through password")
+	private static void registerCommand(final JavaPlugin plugin, final Supplier<CommandRunner> runner) {
+		CommandManager<Command> manager = CommandManager.get();
+		CommandRunner cr = runner.get();
+
+		manager.register(cr,
+						"The command used for authenticating into an account through password")
 				.ifPresent(command -> {
 					if (CommodoreProvider.isSupported()) {
+						plugin.getLogger().info(
+								String.format("Registering command /%s through commodore", cr.label())
+						);
 						Commodore commodore = CommodoreProvider.getCommodore(plugin);
 						registerCompletions(commodore, command);
-					}
-				});
-		manager.register(new RegisterCommand(config), "The command used for initial account setup")
-				.ifPresent(command -> {
-					if (CommodoreProvider.isSupported()) {
-						Commodore commodore = CommodoreProvider.getCommodore(plugin);
-						registerCompletions(commodore, command);
+					} else if (!NOTICED.compareAndSet(false, true)) {
+						plugin.getLogger().warning("""
+								Commodore is not supported, if you are not running on Paper or one of its forks, \
+								we recommend you switching to it.
+								""");
 					}
 				});
 	}

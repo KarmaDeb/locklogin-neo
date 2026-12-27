@@ -54,7 +54,7 @@ public final class PlayerHandle implements RoutineHandle<Player>, Listener {
 
 	public void run(final Player player) {
 		try {
-			routine.run(player);
+			routine.run(player, this);
 		} catch (Exception ex) {
 			this.plugin.getLogger().log(Level.SEVERE, ex, () -> "Failed to execute routine");
 		}

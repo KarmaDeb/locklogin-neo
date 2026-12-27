@@ -1,6 +1,7 @@
 package com.github.karmadeb.locklogin.neo.spigot;
 
 import com.github.karmadeb.locklogin.neo.api.LockLogin.Stage;
+import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleDir;
 import com.github.karmadeb.locklogin.neo.api.persistence.PersistenceManager;
 import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapterFactory;
 import com.github.karmadeb.locklogin.neo.bukkit.BukkitLockLogin;
@@ -14,6 +15,7 @@ import com.github.karmadeb.locklogin.neo.common.bootstrap.Bootstrap;
 import com.github.karmadeb.locklogin.neo.common.bukkit.audience.BukkitAudience;
 import com.github.karmadeb.locklogin.neo.common.bukkit.bridge.BukkitPlayerAdapter;
 import com.github.karmadeb.locklogin.neo.common.bukkit.command.RuntimeCommandManager;
+import com.github.karmadeb.locklogin.neo.common.i18n.system.SystemLocalization;
 import com.github.karmadeb.locklogin.neo.spigot.event.PlayerSpawnEvent;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import org.bukkit.Bukkit;
@@ -50,6 +52,7 @@ public final class LockLoginPlugin implements Bootstrap {
 	public void onLoad() {
 		new RuntimeCommandManager().registerManager();
 
+		api.localizations().append(LocaleDir.MESSAGES, new SystemLocalization());
 		api.setStage(Stage.CONFIGURATION);
 		loader.configure();
 	}
@@ -60,6 +63,7 @@ public final class LockLoginPlugin implements Bootstrap {
 		BukkitAudience.register(this.audience);
 
 		LimboLocation.setup();
+
 		api.configurations().configure().join();
 		api.localizations().translate().join();
 

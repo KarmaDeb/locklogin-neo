@@ -26,6 +26,7 @@ dependencies {
     implementation("io.github.milkdrinkers:javasemver:2.0.0")
     implementation(project(':neo-api'))
     implementation(project(':neo-api-bridge'))
+    implementation(project(':neo-api:bukkit'))
 }
 
 def pluginVersion = project.version.toString()

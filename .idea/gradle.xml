@@ -25,6 +25,7 @@
             <option value="$PROJECT_DIR$/neo-plugins/spigot-loader" />
           </set>
         </option>
+        <option name="resolveExternalAnnotations" value="true" />
         <option name="myGradleHome" value="" />
       </GradleProjectSettings>
     </option>
