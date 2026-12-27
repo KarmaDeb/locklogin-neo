@@ -6,10 +6,7 @@ import com.github.karmadeb.locklogin.neo.api.persistence.PersistenceManager;
 import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapterFactory;
 import com.github.karmadeb.locklogin.neo.bukkit.BukkitLockLogin;
 import com.github.karmadeb.locklogin.neo.bukkit.EssentialsLoader;
-import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerChatListener;
-import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerDangerEvent;
-import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerMoveListener;
-import com.github.karmadeb.locklogin.neo.bukkit.events.PlayerRespawnListener;
+import com.github.karmadeb.locklogin.neo.bukkit.events.*;
 import com.github.karmadeb.locklogin.neo.bukkit.limbo.LimboLocation;
 import com.github.karmadeb.locklogin.neo.common.bootstrap.Bootstrap;
 import com.github.karmadeb.locklogin.neo.common.bukkit.audience.BukkitAudience;
@@ -83,6 +80,7 @@ public final class LockLoginPlugin implements Bootstrap {
 		PluginManager manager = Bukkit.getPluginManager();
 
 		// TODO: Make this not a hardcoded set
+		manager.registerEvents(new PlayerJoinListener(), this.plugin);
 		manager.registerEvents(new PlayerChatListener(Set.of("login", "register")), this.plugin);
 		manager.registerEvents(new PlayerMoveListener(), this.plugin);
 		manager.registerEvents(new PlayerDangerEvent(this.decisions), this.plugin);

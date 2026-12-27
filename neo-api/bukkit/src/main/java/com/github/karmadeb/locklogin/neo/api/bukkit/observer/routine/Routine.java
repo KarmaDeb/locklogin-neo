@@ -7,10 +7,11 @@ import org.jetbrains.annotations.NotNull;
  * a specific action happens on the server. This can be
  * for instance, when a player tries authentication, or
  * scheduling ticking tasks
- * @param <T> the object type
+ * @param <O> the observer type
+ * @param <R> the object type
  */
 @FunctionalInterface
-public interface Routine<T> {
+public interface Routine<O, R> {
 
 	/**
 	 * Run the routine
@@ -19,5 +20,5 @@ public interface Routine<T> {
 	 * @throws Exception if there's a problem during routine
 	 * execution
 	 */
-	void run(final @NotNull T entity, final @NotNull RoutineHandle<? extends T> handle) throws Exception;
+	void run(final @NotNull R entity, final @NotNull RoutineHandle<? extends O, ? extends R> handle) throws Exception;
 }

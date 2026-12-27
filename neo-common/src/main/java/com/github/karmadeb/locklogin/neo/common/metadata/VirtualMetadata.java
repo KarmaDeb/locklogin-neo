@@ -3,7 +3,6 @@ package com.github.karmadeb.locklogin.neo.common.metadata;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
-import java.io.Closeable;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -14,7 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * A simple in-memory map for objects with a
  * K-V attached mapping
  */
-public final class VirtualMetadata<T> implements Closeable {
+public final class VirtualMetadata<T> {
 
 	private static final Map<Object, VirtualMetadata<?>> METADATA_MAP = new ConcurrentHashMap<>();
 
@@ -94,7 +93,6 @@ public final class VirtualMetadata<T> implements Closeable {
 	 * <em>mark</em> the {@code Closeable} as closed, prior to throwing
 	 * the {@code IOException}.
 	 */
-	@Override
 	public void close() {
 		if (this.closed.get()) {
 			return;

@@ -7,7 +7,6 @@ import org.bouncycastle.crypto.params.Argon2Parameters;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
-
 public final class Argon2Hash extends Hash {
 
 	public static final int DEFAULT_ITERATIONS = 2;

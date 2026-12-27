@@ -1,8 +1,10 @@
 package com.github.karmadeb.locklogin.neo.common.auth.layer;
 
+import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
 import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapter;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
+import com.github.karmadeb.locklogin.neo.api.user.account.Account;
 import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
 import com.github.karmadeb.locklogin.neo.common.metadata.VirtualMetadata;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -70,6 +72,26 @@ public class PasswordRegisterLayer extends PlayerAdapter.Layer {
 	}
 
 	/**
+	 * Evaluates this predicate on the given argument.
+	 *
+	 * @param playerAdapter the input argument
+	 * @return {@code true} if the input argument matches the predicate,
+	 * otherwise {@code false}
+	 */
+	@Override
+	public boolean test(final PlayerAdapter playerAdapter) {
+		if (playerAdapter == null) {
+			return false;
+		}
+
+		return playerAdapter.getUniqueId().flatMap(uuid -> {
+			LockLogin<?> api = LockLogin.get();
+			return api.persistence().users().account(uuid).join();
+		}).map(account ->
+				account.registeredAt().isEmpty()).orElse(true);
+	}
+
+	/**
 	 * Challenge the player. When the method returns true, the
 	 * authentication passes, otherwise it fails. It's important to not
 	 * misbehave this method in returning true instantly if the player
@@ -91,6 +113,7 @@ public class PasswordRegisterLayer extends PlayerAdapter.Layer {
 
 		VirtualMetadata<UUID> metadata = VirtualMetadata.metadata(uniqueId);
 		metadata.set(CHALLENGE_METADATA_KEY, hook);
+		System.out.println(metadata);
 
 		return hook;
 	}

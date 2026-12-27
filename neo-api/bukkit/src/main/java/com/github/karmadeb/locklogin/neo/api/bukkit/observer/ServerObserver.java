@@ -1,6 +1,5 @@
-package com.github.karmadeb.locklogin.neo.api.bukkit.observer.server;
+package com.github.karmadeb.locklogin.neo.api.bukkit.observer;
 
-import com.github.karmadeb.locklogin.neo.api.bukkit.observer.Observer;
 import com.github.karmadeb.locklogin.neo.api.bukkit.observer.routine.Routine;
 import com.github.karmadeb.locklogin.neo.api.bukkit.observer.routine.RoutineHandle;
 import org.bukkit.Bukkit;
@@ -21,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class ServerObserver extends Observer<Server> {
 
-	private final Set<ServerHandle> handles = ConcurrentHashMap.newKeySet();
+	private final Set<ObserverHandle<?, ?>> handles = ConcurrentHashMap.newKeySet();
 
 	/**
 	 * Creates a new observer
@@ -62,15 +61,15 @@ public final class ServerObserver extends Observer<Server> {
 	 * @return the routine hook
 	 */
 	@Override
-	public @NotNull <E extends Event> Optional<RoutineHandle<Server>> observe(final @NotNull Class<E> event,
-																			  final @NotNull Routine<? super Server> routine) {
+	public @NotNull <E extends Event> Optional<RoutineHandle<Server, E>> observe(final @NotNull Class<E> event,
+																				 final @NotNull Routine<Server, E> routine) {
 		synchronized (this.lock) {
 			if (event.isInterface() ||
 					!this.plugin.isEnabled()) {
 				return Optional.empty();
 			}
 
-			ServerHandle handle = new ServerHandle(this, this.plugin, routine, this.handles);
+			ObserverHandle<Server, E> handle = new ObserverHandle<>(this, this.plugin, routine, this.handles);
 
 			this.handles.add(handle);
 			this.registerEvent(event, handle);
@@ -88,14 +87,14 @@ public final class ServerObserver extends Observer<Server> {
 	 * @return the attached routine handle
 	 */
 	@Override
-	public @NotNull RoutineHandle<Server> onEach(final int ticks,
-												 final @NotNull Routine<? super Server> routine) {
+	public @NotNull RoutineHandle<Server, Server> onEach(final int ticks,
+														 final @NotNull Routine<? super Server, ? super Server> routine) {
 		synchronized (this.lock) {
 			if (!this.plugin.isEnabled()) {
 				throw new IllegalStateException("Cannot create an scheduled task on a disabled plugin");
 			}
 
-			ServerHandle handle = new ServerHandle(this, this.plugin, routine, this.handles);
+			ObserverHandle<Server, Server> handle = new ObserverHandle<>(this, this.plugin, routine, this.handles);
 			handle.task = Bukkit.getScheduler().runTaskTimer(this.plugin, this.taskRunner(handle), 0, ticks);
 			this.handles.add(handle);
 
@@ -112,14 +111,14 @@ public final class ServerObserver extends Observer<Server> {
 	 * @return the attached routine handle
 	 */
 	@Override
-	public @NotNull RoutineHandle<Server> onEachAsync(final int ticks,
-													  final @NotNull Routine<? super Server> routine) {
+	public @NotNull RoutineHandle<Server, Server> onEachAsync(final int ticks,
+															  final @NotNull Routine<? super Server, ? super Server> routine) {
 		synchronized (this.lock) {
 			if (!this.plugin.isEnabled()) {
 				throw new IllegalStateException("Cannot create an scheduled task on a disabled plugin");
 			}
 
-			ServerHandle handle = new ServerHandle(this, this.plugin, routine, this.handles);
+			ObserverHandle<Server, Server> handle = new ObserverHandle<>(this, this.plugin, routine, this.handles);
 			handle.task = Bukkit.getScheduler().runTaskTimerAsynchronously(this.plugin, this.taskRunner(handle), 0, ticks);
 			this.handles.add(handle);
 
@@ -136,14 +135,14 @@ public final class ServerObserver extends Observer<Server> {
 	 * @return the routine hook
 	 */
 	@Override
-	public @NotNull RoutineHandle<Server> after(final int ticks,
-												final @NotNull Routine<? super Server> routine) {
+	public @NotNull RoutineHandle<Server, Server> after(final int ticks,
+														final @NotNull Routine<? super Server, ? super Server> routine) {
 		synchronized (this.lock) {
 			if (!this.plugin.isEnabled()) {
 				throw new IllegalStateException("Cannot create an scheduled task on a disabled plugin");
 			}
 
-			ServerHandle handle = new ServerHandle(this, this.plugin, routine, this.handles);
+			ObserverHandle<Server, Server> handle = new ObserverHandle<>(this, this.plugin, routine, this.handles);
 			handle.task = Bukkit.getScheduler().runTaskLater(this.plugin, this.taskRunner(handle), ticks);
 			this.handles.add(handle);
 
@@ -160,14 +159,14 @@ public final class ServerObserver extends Observer<Server> {
 	 * @return the routine hook
 	 */
 	@Override
-	public @NotNull RoutineHandle<Server> afterAsync(final int ticks,
-													 final @NotNull Routine<? super Server> routine) {
+	public @NotNull RoutineHandle<Server, Server> afterAsync(final int ticks,
+															 final @NotNull Routine<? super Server, ? super Server> routine) {
 		synchronized (this.lock) {
 			if (!this.plugin.isEnabled()) {
 				throw new IllegalStateException("Cannot create an scheduled task on a disabled plugin");
 			}
 
-			ServerHandle handle = new ServerHandle(this, this.plugin, routine, this.handles);
+			ObserverHandle<Server, Server> handle = new ObserverHandle<>(this, this.plugin, routine, this.handles);
 			handle.task = Bukkit.getScheduler().runTaskLaterAsynchronously(this.plugin, this.taskRunner(handle), ticks);
 			this.handles.add(handle);
 
@@ -181,7 +180,7 @@ public final class ServerObserver extends Observer<Server> {
 	@Override
 	public void disconnect() {
 		synchronized (this.lock) {
-			this.handles.forEach(ServerHandle::cancel);
+			this.handles.forEach(ObserverHandle::cancel);
 		}
 
 		if (this.future != null) {
@@ -189,17 +188,18 @@ public final class ServerObserver extends Observer<Server> {
 		}
 	}
 
-	private <T extends Event> void registerEvent(final Class<T> event, final ServerHandle handle) {
-		Bukkit.getPluginManager().registerEvent(event, handle, EventPriority.HIGHEST, (_, _) -> {
+	private <T extends Event> void registerEvent(final Class<T> event, final ObserverHandle<Server, T> handle) {
+		Bukkit.getPluginManager().registerEvent(event, handle, EventPriority.HIGHEST, (_, generic) -> {
 			if (handle.paused() || handle.canceled()) {
 				return;
 			}
 
-			handle.run(Bukkit.getServer());
+			T casted = event.cast(generic);
+			handle.run(casted);
 		}, this.plugin, true);
 	}
 
-	private Runnable taskRunner(final ServerHandle handle) {
+	private Runnable taskRunner(final ObserverHandle<Server, Server> handle) {
 		return () -> {
 			if (handle.paused() || handle.canceled()) {
 				return;

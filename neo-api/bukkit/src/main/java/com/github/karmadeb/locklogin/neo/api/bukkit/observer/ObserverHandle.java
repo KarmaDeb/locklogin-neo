@@ -1,9 +1,7 @@
-package com.github.karmadeb.locklogin.neo.api.bukkit.observer.player;
+package com.github.karmadeb.locklogin.neo.api.bukkit.observer;
 
-import com.github.karmadeb.locklogin.neo.api.bukkit.observer.Observer;
 import com.github.karmadeb.locklogin.neo.api.bukkit.observer.routine.Routine;
 import com.github.karmadeb.locklogin.neo.api.bukkit.observer.routine.RoutineHandle;
-import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -19,16 +17,16 @@ import java.util.logging.Level;
  * The player handle allows to manage a {@link Routine} created by a
  * {@link PlayerObserver}
  */
-public final class PlayerHandle implements RoutineHandle<Player>, Listener {
+public final class ObserverHandle<O, R> implements RoutineHandle<O, R>, Listener {
 
 	public static final byte STATE_RUNNING = 0;
 	public static final byte STATE_PAUSED = 1;
 	public static final byte STATE_CANCELED = 2;
 
-	private final Observer<Player> observer;
+	private final Observer<O> observer;
 	private final JavaPlugin plugin;
-	private final Routine<? super Player> routine;
-	private final Set<? extends RoutineHandle<Player>> handlers;
+	private final Routine<? super O, ? super R> routine;
+	private final Set<? extends RoutineHandle<?, ?>> handlers;
 
 	private byte state = STATE_RUNNING;
 
@@ -42,17 +40,17 @@ public final class PlayerHandle implements RoutineHandle<Player>, Listener {
 	 * @param handlers the observer handlers set reference
 	 */
 	@Contract("null, _, _, _ -> fail; _, null, _, _ -> fail; _, _, null, _ -> fail; _, _, _, null -> fail")
-	public PlayerHandle(final Observer<Player> observer,
-						final JavaPlugin plugin,
-						final Routine<? super Player> routine,
-						final Set<? extends RoutineHandle<Player>> handlers) {
+	public ObserverHandle(final Observer<O> observer,
+						  final JavaPlugin plugin,
+						  final Routine<? super O, ? super R> routine,
+						  final Set<? extends RoutineHandle<?, ?>> handlers) {
 		this.observer = Objects.requireNonNull(observer);
 		this.plugin = Objects.requireNonNull(plugin);
 		this.routine = Objects.requireNonNull(routine);
 		this.handlers = Objects.requireNonNull(handlers);
 	}
 
-	public void run(final Player player) {
+	public void run(final R player) {
 		try {
 			routine.run(player, this);
 		} catch (Exception ex) {
@@ -66,7 +64,7 @@ public final class PlayerHandle implements RoutineHandle<Player>, Listener {
 	 * @return the observer
 	 */
 	@Override
-	public @NotNull Observer<Player> observer() {
+	public @NotNull Observer<O> observer() {
 		return this.observer;
 	}
 
@@ -76,7 +74,7 @@ public final class PlayerHandle implements RoutineHandle<Player>, Listener {
 	 * @return the routine
 	 */
 	@Override
-	public @NotNull Routine<? super Player> routine() {
+	public @NotNull Routine<? super O, ? super R> routine() {
 		return this.routine;
 	}
 

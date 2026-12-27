@@ -29,7 +29,7 @@ public final class NeoHashMethodManager implements HashManager {
 			return false;
 		}
 
-		purposeMethods.add(method);
+		purposeMethods.add(new HashMethodProxy(method));
 		return true;
 	}
 

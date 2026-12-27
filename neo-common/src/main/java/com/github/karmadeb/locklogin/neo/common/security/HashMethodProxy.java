@@ -11,14 +11,13 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Objects;
 
 @SuppressWarnings("unused")
-public final class HashMethodProxy implements HashMethod {
-
-	private final HashMethod method;
+public record HashMethodProxy(HashMethod method) implements HashMethod {
 
 	@Contract("null -> fail")
 	public HashMethodProxy(final HashMethod method) {
 		this.method = Objects.requireNonNull(method);
 	}
+
 
 	@Override
 	public @NotNull NamespacedIdentity id() {
@@ -53,8 +52,8 @@ public final class HashMethodProxy implements HashMethod {
 	public @NotNull Hash hash(@NotNull String input, byte @NotNull [] salt, @NotNull HashProperties properties) {
 		HashProperties clone = HashProperties.cloneOf(Objects.requireNonNull(properties));
 
-		clone.set(Constants.HASH_PROP_NAMESPACE_ID, Constants.LOCKLOGIN);
-		clone.set(Constants.HASH_PROP_RESOURCE_ID, this.id().toString());
+		clone.set(Constants.HASH_PROP_NAMESPACE_ID, this.id().namespace());
+		clone.set(Constants.HASH_PROP_RESOURCE_ID, this.id().resource());
 
 		return this.method.hash(Objects.requireNonNull(input),
 				Objects.requireNonNull(salt),

@@ -18,23 +18,33 @@ import java.util.regex.Pattern;
  * will not return the int value, but instead return a
  * default value (0 if not provided)
  */
+@SuppressWarnings("unused")
 public final class HashProperties {
 
-	private static final Map<Class<?>, Character> TYPE_MAPPINGS = new HashMap<>(){
-		{
-			put(Boolean.TYPE, 'B');
-			put(Byte.TYPE, 'b');
-			put(Short.TYPE, 's');
-			put(Integer.TYPE, 'i');
-			put(Long.TYPE, 'l');
-			put(Float.TYPE, 'f');
-			put(Double.TYPE, 'd');
-			put(BigInteger.class, 'I');
-			put(BigDecimal.class, 'D');
-			put(Character.TYPE, 'c');
-			put(String.class, 'S');
-		}
-	};
+	private static final Map<Class<?>, Character> TYPE_MAPPINGS = Map.ofEntries(
+			Map.entry(Boolean.TYPE, 'B'),
+			Map.entry(Byte.TYPE, 'b'),
+			Map.entry(Short.TYPE, 's'),
+			Map.entry(Integer.TYPE, 'i'),
+			Map.entry(Long.TYPE, 'l'),
+			Map.entry(Float.TYPE, 'f'),
+			Map.entry(Double.TYPE, 'd'),
+			Map.entry(BigInteger.class, 'I'),
+			Map.entry(BigDecimal.class, 'D'),
+			Map.entry(Character.TYPE, 'c'),
+			Map.entry(String.class, 'S')
+	);
+
+	private static final Map<Class<?>, Class<?>> PRIMITIVE_WRAPPERS = Map.of(
+			Boolean.TYPE, Boolean.class,
+			Byte.TYPE, Byte.class,
+			Short.TYPE, Short.class,
+			Integer.TYPE, Integer.class,
+			Long.TYPE, Long.class,
+			Float.TYPE, Float.class,
+			Double.TYPE, Double.class,
+			Character.TYPE, Character.class
+	);
 
 	private static class Value {
 		private final Class<?> type;
@@ -100,403 +110,103 @@ public final class HashProperties {
 
 	private final SequencedMap<String, Value> values;
 
-	/**
-	 * Create a new mutable instance of hash
-	 * properties
-	 */
 	public HashProperties() {
-		 this.values = new LinkedHashMap<>();
+		this.values = new LinkedHashMap<>();
 	}
 
-	/**
-	 * Create a new read-only instance of hash
-	 * properties
-	 * @param properties the properties
-	 */
 	@Contract("null -> fail")
 	public HashProperties(final HashProperties properties) {
-		this.values = Collections.unmodifiableSequencedMap(Objects.requireNonNull(properties).values);
+		SequencedMap<String, Value> copy = new LinkedHashMap<>(Objects.requireNonNull(properties).values);
+		this.values = Collections.unmodifiableSequencedMap(copy);
 	}
 
-	/**
-	 * Remove a value
-	 * @param key the value key
-	 */
 	public void unset(final String key) {
 		if (key == null) {
 			return;
 		}
-
 		this.values.remove(key);
 	}
 
-	/**
-	 * Set a value
-	 * @param key the key
-	 * @param value the value
-	 */
 	public void set(final String key, final boolean value) {
-		if (key == null) {
-			return;
-		}
-
-		Value v = new Value(value);
-		this.values.put(key, v);
+		if (key == null) return;
+		this.values.put(key, new Value(value));
 	}
 
-	/**
-	 * Set a value
-	 * @param key the key
-	 * @param value the value
-	 */
 	public void set(final String key, final byte value) {
-		if (key == null) {
-			return;
-		}
-
-		Value v = new Value(value);
-		this.values.put(key, v);
+		if (key == null) return;
+		this.values.put(key, new Value(value));
 	}
 
-	/**
-	 * Set a value
-	 * @param key the key
-	 * @param value the value
-	 */
 	public void set(final String key, final short value) {
-		if (key == null) {
-			return;
-		}
-
-		Value v = new Value(value);
-		this.values.put(key, v);
+		if (key == null) return;
+		this.values.put(key, new Value(value));
 	}
 
-	/**
-	 * Set a value
-	 * @param key the key
-	 * @param value the value
-	 */
 	public void set(final String key, final int value) {
-		if (key == null) {
-			return;
-		}
-
-		Value v = new Value(value);
-		this.values.put(key, v);
+		if (key == null) return;
+		this.values.put(key, new Value(value));
 	}
 
-	/**
-	 * Set a value
-	 * @param key the key
-	 * @param value the value
-	 */
 	public void set(final String key, final long value) {
-		if (key == null) {
-			return;
-		}
-
-		Value v = new Value(value);
-		this.values.put(key, v);
+		if (key == null) return;
+		this.values.put(key, new Value(value));
 	}
 
-	/**
-	 * Set a value
-	 * @param key the key
-	 * @param value the value
-	 */
 	public void set(final String key, final float value) {
-		if (key == null) {
-			return;
-		}
-
-		Value v = new Value(value);
-		this.values.put(key, v);
+		if (key == null) return;
+		this.values.put(key, new Value(value));
 	}
 
-	/**
-	 * Set a value
-	 * @param key the key
-	 * @param value the value
-	 */
 	public void set(final String key, final double value) {
-		if (key == null) {
-			return;
-		}
-
-		Value v = new Value(value);
-		this.values.put(key, v);
+		if (key == null) return;
+		this.values.put(key, new Value(value));
 	}
 
-	/**
-	 * Set a value
-	 * @param key the key
-	 * @param value the value
-	 */
 	public void set(final String key, final BigInteger value) {
-		if (key == null || value == null) {
-			return;
-		}
-
-		Value v = new Value(value);
-		this.values.put(key, v);
+		if (key == null || value == null) return;
+		this.values.put(key, new Value(value));
 	}
 
-	/**
-	 * Set a value
-	 * @param key the key
-	 * @param value the value
-	 */
 	public void set(final String key, final BigDecimal value) {
-		if (key == null || value == null) {
-			return;
-		}
-
-		Value v = new Value(value);
-		this.values.put(key, v);
+		if (key == null || value == null) return;
+		this.values.put(key, new Value(value));
 	}
 
-	/**
-	 * Set a value
-	 * @param key the key
-	 * @param value the value
-	 */
 	public void set(final String key, final char value) {
-		if (key == null) {
-			return;
-		}
-
-		Value v = new Value(value);
-		this.values.put(key, v);
+		if (key == null) return;
+		this.values.put(key, new Value(value));
 	}
 
-	/**
-	 * Set a value
-	 * @param key the key
-	 * @param value the value
-	 */
 	public void set(final String key, final String value) {
-		if (key == null || value == null) {
-			return;
-		}
-
-		Value v = new Value(value);
-		this.values.put(key, v);
+		if (key == null || value == null) return;
+		this.values.put(key, new Value(value));
 	}
 
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @return the value
-	 */
-	public boolean getBoolean(final String key) {
-		return this.getBoolean(key, false);
-	}
+	public boolean getBoolean(final String key) { return this.getBoolean(key, false); }
+	public byte getByte(final String key) { return this.getByte(key, (byte) 0); }
+	public short getShort(final String key) { return this.getShort(key, (short) 0); }
+	public int getInt(final String key) { return this.getInt(key, 0); }
+	public long getLong(final String key) { return this.getLong(key, 0L); }
+	public float getFloat(final String key) { return this.getFloat(key, 0F); }
+	public double getDouble(final String key) { return this.getDouble(key, 0D); }
+	public BigInteger getBigInt(final String key) { return this.getBigInt(key, BigInteger.ZERO); }
+	public BigDecimal getBigDecimal(final String key) { return this.getBigDecimal(key, BigDecimal.ZERO); }
+	public char getChar(final String key) { return this.getChar(key, '\0'); }
+	public String getString(final String key) { return this.getString(key, ""); }
 
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @return the value
-	 */
-	public byte getByte(final String key) {
-		return this.getByte(key, (byte) 0);
-	}
+	public boolean getBoolean(final String key, final boolean def) { return this.get(key, Boolean.TYPE, def); }
+	public byte getByte(final String key, final byte def) { return this.get(key, Byte.TYPE, def); }
+	public short getShort(final String key, final short def) { return this.get(key, Short.TYPE, def); }
+	public int getInt(final String key, final int def) { return this.get(key, Integer.TYPE, def); }
+	public long getLong(final String key, final long def) { return this.get(key, Long.TYPE, def); }
+	public float getFloat(final String key, final float def) { return this.get(key, Float.TYPE, def); }
+	public double getDouble(final String key, final double def) { return this.get(key, Double.TYPE, def); }
+	public BigInteger getBigInt(final String key, final BigInteger def) { return this.get(key, BigInteger.class, def); }
+	public BigDecimal getBigDecimal(final String key, final BigDecimal def) { return this.get(key, BigDecimal.class, def); }
+	public char getChar(final String key, final char def) { return this.get(key, Character.TYPE, def); }
+	public String getString(final String key, final String def) { return this.get(key, String.class, def); }
 
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @return the value
-	 */
-	public short getShort(final String key) {
-		return this.getShort(key, (short) 0);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @return the value
-	 */
-	public int getInt(final String key) {
-		return this.getInt(key,  0);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @return the value
-	 */
-	public long getLong(final String key) {
-		return this.getLong(key, 0L);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @return the value
-	 */
-	public float getFloat(final String key) {
-		return this.getFloat(key, 0F);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @return the value
-	 */
-	public double getDouble(final String key) {
-		return this.getDouble(key, 0D);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @return the value
-	 */
-	public BigInteger getBigInt(final String key) {
-		return this.getBigInt(key, BigInteger.ZERO);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @return the value
-	 */
-	public BigDecimal getBigDecimal(final String key) {
-		return this.getBigDecimal(key, BigDecimal.ZERO);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @return the value
-	 */
-	public char getChar(final String key) {
-		return this.getChar(key, '\0');
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @return the value
-	 */
-	public String getString(final String key) {
-		return this.getString(key, "");
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @param def the default value
-	 * @return the value
-	 */
-	public boolean getBoolean(final String key, final boolean def) {
-		return this.get(key, Boolean.TYPE, def);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @param def the default value
-	 * @return the value
-	 */
-	public byte getByte(final String key, final byte def) {
-		return this.get(key, Byte.TYPE, def);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @param def the default value
-	 * @return the value
-	 */
-	public short getShort(final String key, final short def) {
-		return this.get(key, Short.TYPE, def);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @param def the default value
-	 * @return the value
-	 */
-	public int getInt(final String key, final int def) {
-		return this.get(key, Integer.TYPE, def);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @param def the default value
-	 * @return the value
-	 */
-	public long getLong(final String key, final long def) {
-		return this.get(key, Long.TYPE, def);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @param def the default value
-	 * @return the value
-	 */
-	public float getFloat(final String key, final float def) {
-		return this.get(key, Float.TYPE, def);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @param def the default value
-	 * @return the value
-	 */
-	public double getDouble(final String key, final double def) {
-		return this.get(key, Double.TYPE, def);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @param def the default value
-	 * @return the value
-	 */
-	public BigInteger getBigInt(final String key, final BigInteger def) {
-		return this.get(key, BigInteger.class, def);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @param def the default value
-	 * @return the value
-	 */
-	public BigDecimal getBigDecimal(final String key, final BigDecimal def) {
-		return this.get(key, BigDecimal.class, def);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @param def the default value
-	 * @return the value
-	 */
-	public char getChar(final String key, final char def) {
-		return this.get(key, Character.TYPE, def);
-	}
-
-	/**
-	 * Get a value
-	 * @param key the key
-	 * @param def the default value
-	 * @return the value
-	 */
-	public String getString(final String key, final String def) {
-		return this.get(key, String.class, def);
-	}
-
-	/**
-	 * Get the string representation of the hash properties
-	 * @return the string representation
-	 */
+	@Override
 	public String toString() {
 		StringBuilder builder = new StringBuilder();
 
@@ -504,8 +214,14 @@ public final class HashProperties {
 			String key = entry.getKey();
 			Value value = entry.getValue();
 
-			String raw = String.valueOf(value).replace("&", "\\&");
-			char type = TYPE_MAPPINGS.get(value.type());
+			Character type = TYPE_MAPPINGS.get(value.type());
+			if (type == null) {
+				continue;
+			}
+
+			String raw = String.valueOf(value.get())
+					.replace("\\", "\\\\")
+					.replace("&", "\\&");
 
 			builder.append(key)
 					.append("=")
@@ -520,6 +236,7 @@ public final class HashProperties {
 		return builder.substring(0, builder.length() - 1);
 	}
 
+	@SuppressWarnings("unchecked")
 	private <T> T get(final String key, final Class<T> type, final T def) {
 		if (key == null || type == null) {
 			return def;
@@ -530,32 +247,56 @@ public final class HashProperties {
 			return def;
 		}
 
-		return type.cast(v.get());
+		Object raw = v.get();
+		if (raw == null) {
+			return def;
+		}
+
+		Class<?> targetType = PRIMITIVE_WRAPPERS.getOrDefault(type, type);
+		if (!targetType.isInstance(raw)) {
+			return def;
+		}
+
+		return (T) targetType.cast(raw);
 	}
 
 	public static HashProperties fromString(final String data) {
 		HashProperties properties = new HashProperties();
+		if (data == null || data.isEmpty()) {
+			return properties;
+		}
 
 		List<String> parts = extractStringData(data);
 		for (String element : parts) {
 			String[] entry = element.split("=", 2);
+			if (entry.length < 2 || entry[1].isEmpty()) {
+				continue;
+			}
 
 			String key = entry[0];
-			String rawValue = entry[1].substring(1);
 			char rawType = entry[1].charAt(0);
+			String rawValue = entry[1].substring(1);
+
+			String unescapedValue = rawValue
+					.replace("\\&", "&")
+					.replace("\\\\", "\\");
 
 			switch (rawType) {
-				case 'B' -> properties.set(key, rawValue.equals("true"));
-				case 'b' -> properties.set(key, Byte.parseByte(rawValue));
-				case 's' -> properties.set(key, Short.parseShort(rawValue));
-				case 'i' -> properties.set(key, Integer.parseInt(rawValue));
-				case 'l' -> properties.set(key, Long.parseLong(rawValue));
-				case 'f' -> properties.set(key, Float.parseFloat(rawValue));
-				case 'd' -> properties.set(key, Double.parseDouble(rawValue));
-				case 'I' -> properties.set(key, new BigInteger(rawValue));
-				case 'D' -> properties.set(key, new BigDecimal(rawValue));
-				case 'c' -> properties.set(key, rawValue.charAt(0));
-				case 'S' -> properties.set(key, rawValue);
+				case 'B' -> properties.set(key, unescapedValue.equals("true"));
+				case 'b' -> properties.set(key, Byte.parseByte(unescapedValue));
+				case 's' -> properties.set(key, Short.parseShort(unescapedValue));
+				case 'i' -> properties.set(key, Integer.parseInt(unescapedValue));
+				case 'l' -> properties.set(key, Long.parseLong(unescapedValue));
+				case 'f' -> properties.set(key, Float.parseFloat(unescapedValue));
+				case 'd' -> properties.set(key, Double.parseDouble(unescapedValue));
+				case 'I' -> properties.set(key, new BigInteger(unescapedValue));
+				case 'D' -> properties.set(key, new BigDecimal(unescapedValue));
+				case 'c' -> {
+					if (!unescapedValue.isEmpty()) {
+						properties.set(key, unescapedValue.charAt(0));
+					}
+				}
+				case 'S' -> properties.set(key, unescapedValue);
 			}
 		}
 
@@ -588,13 +329,6 @@ public final class HashProperties {
 		return parts;
 	}
 
-	/**
-	 * Creates a clone of the specified properties. Unlike
-	 * the {@link HashProperties(HashProperties) constructor}, this method
-	 * returns a mutable instance of hash properties
-	 * @param properties the properties
-	 * @return the cloned properties
-	 */
 	public static HashProperties cloneOf(final HashProperties properties) {
 		HashProperties clone = new HashProperties();
 		clone.values.putAll(properties.values);

@@ -1,9 +1,7 @@
 package com.github.karmadeb.locklogin.neo.api.bukkit.observer;
 
-import com.github.karmadeb.locklogin.neo.api.bukkit.observer.player.PlayerObserver;
 import com.github.karmadeb.locklogin.neo.api.bukkit.observer.routine.Routine;
 import com.github.karmadeb.locklogin.neo.api.bukkit.observer.routine.RoutineHandle;
-import com.github.karmadeb.locklogin.neo.api.bukkit.observer.server.ServerObserver;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -78,7 +76,8 @@ public abstract class Observer<T> {
 	 * @param <E> the event type, bound to routine
 	 */
 	@NotNull
-	public abstract <E extends Event> Optional<RoutineHandle<T>> observe(final @NotNull Class<E> event, final @NotNull Routine<? super T> routine);
+	public abstract <E extends Event> Optional<RoutineHandle<T, E>> observe(final @NotNull Class<E> event,
+																			final @NotNull Routine<T, E> routine);
 
 	/**
 	 * Append a routine which runs each X amount of ticks. Keep in mind
@@ -88,7 +87,7 @@ public abstract class Observer<T> {
 	 * @return the attached routine handle
 	 */
 	@NotNull
-	public abstract RoutineHandle<T> onEach(final int ticks, final @NotNull Routine<? super T> routine);
+	public abstract RoutineHandle<T, T> onEach(final int ticks, final @NotNull Routine<? super T, ? super T> routine);
 
 	/**
 	 * Append a routine which runs each X amount of ticks, in a separate
@@ -98,7 +97,7 @@ public abstract class Observer<T> {
 	 * @return the attached routine handle
 	 */
 	@NotNull
-	public abstract RoutineHandle<T> onEachAsync(final int ticks, final @NotNull Routine<? super T> routine);
+	public abstract RoutineHandle<T, T> onEachAsync(final int ticks, final @NotNull Routine<? super T, ? super T> routine);
 
 	/**
 	 * Schedule a routine to run after the specified amount
@@ -108,7 +107,7 @@ public abstract class Observer<T> {
 	 * @return the routine hook
 	 */
 	@NotNull
-	public abstract RoutineHandle<T> after(final int ticks, final @NotNull Routine<? super T> routine);
+	public abstract RoutineHandle<T, T> after(final int ticks, final @NotNull Routine<? super T, ? super T> routine);
 
 	/**
 	 * Schedule a routine to run asynchronously after the
@@ -118,7 +117,7 @@ public abstract class Observer<T> {
 	 * @return the routine hook
 	 */
 	@NotNull
-	public abstract RoutineHandle<T> afterAsync(final int ticks, final @NotNull Routine<? super T> routine);
+	public abstract RoutineHandle<T, T> afterAsync(final int ticks, final @NotNull Routine<? super T, ? super T> routine);
 
 	/**
 	 * Disconnect the observer

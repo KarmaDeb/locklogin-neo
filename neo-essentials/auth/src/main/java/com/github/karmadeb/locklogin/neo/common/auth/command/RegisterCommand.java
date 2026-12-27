@@ -8,6 +8,7 @@ import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession
 import com.github.karmadeb.locklogin.neo.api.security.hash.Hash;
 import com.github.karmadeb.locklogin.neo.api.user.account.Account;
 import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
+import com.github.karmadeb.locklogin.neo.common.auth.layer.PasswordLoginLayer;
 import com.github.karmadeb.locklogin.neo.common.command.runner.CommandRunner;
 import com.github.karmadeb.locklogin.neo.common.command.sender.AgnosticCommandSender;
 import com.github.karmadeb.locklogin.neo.common.command.sender.AgnosticPlayerSender;
@@ -72,13 +73,18 @@ public final class RegisterCommand implements CommandRunner {
 		}
 
 		if (entity.account().get(Account.SECRET_PASSWORD).isPresent()) {
-			sender.sendMessage(Component.translatable("command.login.usage"));
+			sender.sendMessage(Component.translatable("auth.login.message"));
 			return;
 		}
 
 		int requiredArgs = this.config.confirmPassword() ? 2 : 1;
 		if (args.size() < requiredArgs) {
-			sender.sendMessage(Component.translatable("command.register.usage"));
+			if (this.config.confirmPassword()) {
+				sender.sendMessage(Component.translatable("auth.register.confirmation"));
+			} else {
+				sender.sendMessage(Component.translatable("auth.register.message"));
+			}
+
 			return;
 		}
 
@@ -86,7 +92,7 @@ public final class RegisterCommand implements CommandRunner {
 		if (this.config.confirmPassword()) {
 			String confirmation = args.get(1);
 			if (!password.equals(confirmation)) {
-				sender.sendMessage(Component.translatable("command.register.match"));
+				sender.sendMessage(Component.translatable("auth.register.match"));
 				return;
 			}
 		}
@@ -109,7 +115,9 @@ public final class RegisterCommand implements CommandRunner {
 			entity.account().put(Account.SECRET_PASSWORD, hash.toString());
 			entity.account().save().join();
 
-			sender.sendMessage(Component.translatable("command.register.success"));
+			sender.sendMessage(Component.translatable("auth.register.success"));
+
+			entity.session().disable(PasswordLoginLayer.ID);
 			api.platform().scheduler().runSync(hook);
 		} catch (Throwable ex) {
 			api.platform().logger().error("Uncaught exception while processing /register command", ex);

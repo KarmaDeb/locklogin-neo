@@ -1,18 +1,22 @@
 package com.github.karmadeb.locklogin.neo.common.struct;
 
+import com.google.errorprone.annotations.ThreadSafe;
 import org.jetbrains.annotations.Contract;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.stream.Stream;
 
+@ThreadSafe
 public final class SortedDuplexMap<K, V> {
 
 	private static final class Node<K, V> {
 
-		K key;
+		final K key;
 		V value;
 		Node<K, V> prev;
 		Node<K, V> next;
@@ -24,6 +28,10 @@ public final class SortedDuplexMap<K, V> {
 		}
 	}
 
+	private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
+	private final ReentrantReadWriteLock.ReadLock readLock = lock.readLock();
+	private final ReentrantReadWriteLock.WriteLock writeLock = lock.writeLock();
+
 	private final Map<K, Node<K, V>> map = new LinkedHashMap<>();
 	private Node<K, V> head = null;
 	private Node<K, V> tail = null;
@@ -33,7 +41,12 @@ public final class SortedDuplexMap<K, V> {
 			return false;
 		}
 
-		return this.map.containsKey(key);
+		readLock.lock();
+		try {
+			return this.map.containsKey(key);
+		} finally {
+			readLock.unlock();
+		}
 	}
 
 	@Contract("null, _, _ -> fail; _, null, _ -> fail; _, _, null -> fail")
@@ -42,24 +55,33 @@ public final class SortedDuplexMap<K, V> {
 		Objects.requireNonNull(newKey);
 		Objects.requireNonNull(newValue);
 
-		if (!map.containsKey(targetKey)) {
-			this.put(newKey, newValue);
+		writeLock.lock();
+		try {
+			Node<K, V> targetNode = map.get(targetKey);
+			if (targetNode == null) {
+				putLocked(newKey, newValue);
+				return;
+			}
+
+			if (targetKey.equals(newKey)) {
+				targetNode.value = newValue;
+				return;
+			}
+
+			Node<K, V> existingNewNode = map.get(newKey);
+			if (existingNewNode != null) {
+				unlinkLocked(existingNewNode);
+				existingNewNode.value = newValue;
+				linkBeforeLocked(targetNode, existingNewNode);
+				return;
+			}
+
+			Node<K, V> newNode = new Node<>(newKey, newValue);
+			linkBeforeLocked(targetNode, newNode);
+			map.put(newKey, newNode);
+		} finally {
+			writeLock.unlock();
 		}
-
-		Node<K, V> targetNode = map.get(targetKey);
-		Node<K, V> newNode = new Node<>(newKey, newValue);
-
-		newNode.next = targetNode;
-		newNode.prev = targetNode.prev;
-
-		if (targetNode.prev == null) {
-			head = newNode;
-		} else {
-			targetNode.prev.next = newNode;
-		}
-		targetNode.prev = newNode;
-
-		map.put(newKey, newNode);
 	}
 
 	@Contract("null, _ -> fail; _, null -> fail")
@@ -67,6 +89,73 @@ public final class SortedDuplexMap<K, V> {
 		Objects.requireNonNull(key);
 		Objects.requireNonNull(value);
 
+		writeLock.lock();
+		try {
+			putLocked(key, value);
+		} finally {
+			writeLock.unlock();
+		}
+	}
+
+	@Contract("null -> fail")
+	public V get(final K key) {
+		Objects.requireNonNull(key);
+
+		readLock.lock();
+		try {
+			Node<K, V> node = map.get(key);
+			return node == null ? null : node.value;
+		} finally {
+			readLock.unlock();
+		}
+	}
+
+	public Walker<V> navigate() {
+		readLock.lock();
+		try {
+			if (head == null) {
+				return null;
+			}
+
+			Walker<V> walker = null;
+			Node<K, V> current = tail;
+			while (current != null) {
+				walker = new Walker<>(current.value, walker);
+				current = current.prev;
+			}
+
+			return walker;
+		} finally {
+			readLock.unlock();
+		}
+	}
+
+	public Stream<K> keys() {
+		List<K> snapshot;
+		readLock.lock();
+		try {
+			snapshot = new ArrayList<>(this.map.keySet());
+		} finally {
+			readLock.unlock();
+		}
+		return snapshot.stream();
+	}
+
+	public Stream<V> values() {
+		List<V> snapshot;
+		readLock.lock();
+		try {
+			snapshot = new ArrayList<>(this.map.size());
+			for (Node<K, V> node : this.map.values()) {
+				snapshot.add(node.value);
+			}
+		} finally {
+			readLock.unlock();
+		}
+		return snapshot.stream();
+	}
+
+	private void putLocked(final K key, final V value) {
 		if (map.containsKey(key)) {
 			map.get(key).value = value;
 			return;
@@ -82,36 +171,34 @@ public final class SortedDuplexMap<K, V> {
 		map.put(key, newNode);
 	}
 
-	@Contract("null -> fail")
-	public V get(final K key) {
-		Node<K, V> node = map.get(Objects.requireNonNull(key));
-		return node == null ? null : node.value;
+	private void linkBeforeLocked(final Node<K, V> targetNode, final Node<K, V> node) {
+		node.next = targetNode;
+		node.prev = targetNode.prev;
+
+		if (targetNode.prev == null) {
+			head = node;
+		} else {
+			targetNode.prev.next = node;
+		}
+		targetNode.prev = node;
 	}
 
-	public Walker<V> navigate() {
-		if (head == null) {
-			return null;
+	private void unlinkLocked(final Node<K, V> node) {
+		if (node.prev == null) {
+			head = node.next;
+		} else {
+			node.prev.next = node.next;
 		}
 
-		Walker<V> walker = null;
-		Node<K, V> current = tail;
-		while (current != null) {
-			walker = new Walker<>(current.value, walker);
-			current = current.prev;
+		if (node.next == null) {
+			tail = node.prev;
+		} else {
+			node.next.prev = node.prev;
 		}
 
-		return walker;
+		node.prev = null;
+		node.next = null;
 	}
 
-	public Stream<K> keys() {
-		return new ArrayList<K>(this.map.keySet()).stream();
-	}
-
-	public Stream<V> values() {
-		return new ArrayList<>(this.map.values())
-				.stream()
-				.map(n -> n.value);
-	}
-
-	public record Walker<V> (V from, Walker<V> to) {}
+	public record Walker<V>(V from, Walker<V> to) {}
 }

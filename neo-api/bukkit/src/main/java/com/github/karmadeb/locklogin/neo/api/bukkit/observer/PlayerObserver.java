@@ -1,7 +1,6 @@
-package com.github.karmadeb.locklogin.neo.api.bukkit.observer.player;
+package com.github.karmadeb.locklogin.neo.api.bukkit.observer;
 
 import com.github.karmadeb.locklogin.neo.api.GenericBiPredicate;
-import com.github.karmadeb.locklogin.neo.api.bukkit.observer.Observer;
 import com.github.karmadeb.locklogin.neo.api.bukkit.observer.routine.Routine;
 import com.github.karmadeb.locklogin.neo.api.bukkit.observer.routine.RoutineHandle;
 import org.bukkit.Bukkit;
@@ -82,7 +81,7 @@ public final class PlayerObserver extends Observer<Player> {
 
 	private final UUID player;
 
-	private final Set<PlayerHandle> handles = ConcurrentHashMap.newKeySet();
+	private final Set<ObserverHandle<?, ?>> handles = ConcurrentHashMap.newKeySet();
 	private final Listener dummy = new Listener() {};
 
 	/**
@@ -139,8 +138,8 @@ public final class PlayerObserver extends Observer<Player> {
 	 * @return the routine hook
 	 */
 	@Override
-	public @NotNull <E extends Event> Optional<RoutineHandle<Player>> observe(final @NotNull Class<E> event,
-																			  final @NotNull Routine<? super Player> routine) {
+	public @NotNull <E extends Event> Optional<RoutineHandle<Player, E>> observe(final @NotNull Class<E> event,
+																				 final @NotNull Routine<Player, E> routine) {
 		synchronized (this.lock) {
 			Optional<Player> entity = this.entity();
 
@@ -150,7 +149,7 @@ public final class PlayerObserver extends Observer<Player> {
 				return Optional.empty();
 			}
 
-			PlayerHandle handle = new PlayerHandle(this, this.plugin, routine, this.handles);
+			ObserverHandle<Player, E> handle = new ObserverHandle<>(this, this.plugin, routine, this.handles);
 
 			this.handles.add(handle);
 			this.registerEvent(event, handle);
@@ -168,14 +167,14 @@ public final class PlayerObserver extends Observer<Player> {
 	 * @return the attached routine handle
 	 */
 	@Override
-	public @NotNull RoutineHandle<Player> onEach(final int ticks,
-												 final @NotNull Routine<? super Player> routine) {
+	public @NotNull RoutineHandle<Player, Player> onEach(final int ticks,
+														 final @NotNull Routine<? super Player, ? super Player> routine) {
 		synchronized (this.lock) {
 			if (!this.plugin.isEnabled()) {
 				throw new IllegalStateException("Cannot create an scheduled task on a disabled plugin");
 			}
 
-			PlayerHandle handle = new PlayerHandle(this, this.plugin, routine, this.handles);
+			ObserverHandle<Player, Player> handle = new ObserverHandle<>(this, this.plugin, routine, this.handles);
 			handle.task = Bukkit.getScheduler().runTaskTimer(this.plugin, this.taskRunner(handle), 0, ticks);
 			this.handles.add(handle);
 
@@ -192,14 +191,14 @@ public final class PlayerObserver extends Observer<Player> {
 	 * @return the attached routine handle
 	 */
 	@Override
-	public @NotNull RoutineHandle<Player> onEachAsync(final int ticks,
-													  final @NotNull Routine<? super Player> routine) {
+	public @NotNull RoutineHandle<Player, Player> onEachAsync(final int ticks,
+															  final @NotNull Routine<? super Player, ? super Player> routine) {
 		synchronized (this.lock) {
 			if (!this.plugin.isEnabled()) {
 				throw new IllegalStateException("Cannot create an scheduled task on a disabled plugin");
 			}
 
-			PlayerHandle handle = new PlayerHandle(this, this.plugin, routine, this.handles);
+			ObserverHandle<Player, Player> handle = new ObserverHandle<>(this, this.plugin, routine, this.handles);
 			handle.task = Bukkit.getScheduler().runTaskTimerAsynchronously(this.plugin, this.taskRunner(handle), 0, ticks);
 			this.handles.add(handle);
 
@@ -216,14 +215,14 @@ public final class PlayerObserver extends Observer<Player> {
 	 * @return the routine hook
 	 */
 	@Override
-	public @NotNull RoutineHandle<Player> after(final int ticks,
-												final @NotNull Routine<? super Player> routine) {
+	public @NotNull RoutineHandle<Player, Player> after(final int ticks,
+														final @NotNull Routine<? super Player, ? super Player> routine) {
 		synchronized (this.lock) {
 			if (!this.plugin.isEnabled()) {
 				throw new IllegalStateException("Cannot create a task on a disabled plugin");
 			}
 
-			PlayerHandle handle = new PlayerHandle(this, this.plugin, routine, this.handles);
+			ObserverHandle<Player, Player> handle = new ObserverHandle<>(this, this.plugin, routine, this.handles);
 			handle.task = Bukkit.getScheduler().runTaskLater(this.plugin, this.taskRunner(handle), ticks);
 			this.handles.add(handle);
 
@@ -240,14 +239,14 @@ public final class PlayerObserver extends Observer<Player> {
 	 * @return the routine hook
 	 */
 	@Override
-	public @NotNull RoutineHandle<Player> afterAsync(final int ticks,
-													 final @NotNull Routine<? super Player> routine) {
+	public @NotNull RoutineHandle<Player, Player> afterAsync(final int ticks,
+															 final @NotNull Routine<? super Player, ? super Player> routine) {
 		synchronized (this.lock) {
 			if (!this.plugin.isEnabled()) {
 				throw new IllegalStateException("Cannot create a task on a disabled plugin");
 			}
 
-			PlayerHandle handle = new PlayerHandle(this, this.plugin, routine, this.handles);
+			ObserverHandle<Player, Player> handle = new ObserverHandle<>(this, this.plugin, routine, this.handles);
 			handle.task = Bukkit.getScheduler().runTaskLaterAsynchronously(this.plugin, this.taskRunner(handle), ticks);
 			this.handles.add(handle);
 
@@ -261,7 +260,7 @@ public final class PlayerObserver extends Observer<Player> {
 	@Override
 	public void disconnect() {
 		synchronized (this.lock) {
-			this.handles.forEach(PlayerHandle::cancel);
+			this.handles.forEach(ObserverHandle::cancel);
 		}
 
 		HandlerList.unregisterAll(this.dummy);
@@ -275,7 +274,7 @@ public final class PlayerObserver extends Observer<Player> {
 		}
 	}
 
-	private <T extends Event> void registerEvent(final Class<T> event, final PlayerHandle handle) {
+	private <T extends Event> void registerEvent(final Class<T> event, final ObserverHandle<Player, T> handle) {
 		Bukkit.getPluginManager().registerEvent(event, handle, EventPriority.HIGHEST, (_, generic) -> {
 			Player entity = this.entity().orElse(null);
 			if (entity == null) {
@@ -292,11 +291,11 @@ public final class PlayerObserver extends Observer<Player> {
 				return;
 			}
 
-			handle.run(entity);
+			handle.run(casted);
 		}, this.plugin, true);
 	}
 
-	private Runnable taskRunner(final PlayerHandle handle) {
+	private Runnable taskRunner(final ObserverHandle<Player, Player> handle) {
 		return () -> {
 			Player entity = this.entity().orElse(null);
 			if (entity == null) {

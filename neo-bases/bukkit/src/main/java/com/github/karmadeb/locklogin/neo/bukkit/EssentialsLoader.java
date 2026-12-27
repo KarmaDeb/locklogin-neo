@@ -31,7 +31,7 @@ public final class EssentialsLoader {
 		}
 		if (EssentialFeatures.has(EssentialFeatures.FEATURE_AUTH)) {
 			plugin.getLogger().info("Setting up locklogin essentials auth");
-			auth.setup(this.plugin);
+			auth.setupBukkit(this.plugin);
 		}
 		if (EssentialFeatures.has(EssentialFeatures.FEATURE_JOOQ)) {
 			plugin.getLogger().info("Setting up locklogin essentials jooq");

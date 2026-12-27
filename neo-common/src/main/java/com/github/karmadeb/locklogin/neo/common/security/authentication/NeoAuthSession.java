@@ -48,7 +48,7 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 
 		LockLogin<?> api = LockLogin.get();
 		List<AuthLayer<?>> layers = api.authLayers().collect().stream()
-				.filter(layer -> !layer.autoRegister())
+				.filter(AuthLayer::autoRegister)
 				.filter(layer -> layer.type().equals(this.type) || layer.type().equals(PlayerAdapter.class))
 				.toList();
 
@@ -294,6 +294,10 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 	private void resolveWalker(final T player, final Walker<AuthLayer<T>> walker, final Hook master) {
 		AuthLayer<T> layer = walker.from();
 		Walker<AuthLayer<T>> target = walker.to();
+
+		if (!layer.test(player)) {
+			this.disable(layer);
+		}
 
 		// Disabling while running the walker is possible, as the result of a layer A can cause the disable of layer B
 		if (this.disabled.contains(layer.id())) {

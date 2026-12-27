@@ -72,7 +72,7 @@ public final class LoginCommand implements CommandRunner {
 		}
 
 		if (args.isEmpty()) {
-			sender.sendMessage(Component.translatable("command.login.usage"));
+			sender.sendMessage(Component.translatable("auth.login.message"));
 			return;
 		}
 
@@ -82,7 +82,12 @@ public final class LoginCommand implements CommandRunner {
 		String token = entity.account().get(Account.SECRET_PASSWORD).orElse(null);
 		if (token == null) {
 			entity.session().stage(Stage.PENDING);
-			sender.sendMessage(Component.translatable("command.register.usage"));
+			if (this.config.confirmPassword()) {
+				sender.sendMessage(Component.translatable("auth.register.confirmation"));
+			} else {
+				sender.sendMessage(Component.translatable("auth.register.message"));
+			}
+
 			return;
 		}
 
@@ -104,7 +109,7 @@ public final class LoginCommand implements CommandRunner {
 			HashMethod method = resolvedMethod.get();
 			if (!method.verify(hash, password)) {
 				entity.session().stage(Stage.PENDING);
-				sender.sendMessage(Component.translatable("command.login.error"));
+				sender.sendMessage(Component.translatable("auth.login.incorrect"));
 
 				return;
 			}
@@ -143,7 +148,7 @@ public final class LoginCommand implements CommandRunner {
 				entity.account().save();
 			}
 
-			sender.sendMessage(Component.translatable("command.login.success"));
+			sender.sendMessage(Component.translatable("auth.login.success"));
 			api.platform().scheduler().runSync(hook);
 		} catch (Throwable ex) {
 			api.platform().logger().error("Uncaught exception while processing /login command", ex);

@@ -60,7 +60,7 @@ public final class LimboLocation {
 	}
 
 	public Location limbo() {
-		return world.getSpawnLocation();
+		return world.getSpawnLocation().add(0.5, 0.0, 0.5);
 	}
 
 	public void save(final @NotNull Location location) {
@@ -72,7 +72,7 @@ public final class LimboLocation {
 			container.set(locationKey, LocationDataType.TYPE, location);
 		}
 
-		player.teleport(world.getSpawnLocation(), TeleportCause.PLUGIN);
+		player.teleport(limbo(), TeleportCause.PLUGIN);
 	}
 
 	public void restore() {

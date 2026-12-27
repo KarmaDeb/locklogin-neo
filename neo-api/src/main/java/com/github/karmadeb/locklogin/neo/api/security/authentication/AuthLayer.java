@@ -6,7 +6,6 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
-import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
 /**
@@ -24,6 +23,17 @@ import java.util.function.Consumer;
  */
 @SuppressWarnings("unused")
 public interface AuthLayer<T> {
+
+	/**
+	 * Evaluates this predicate on the given argument.
+	 *
+	 * @param t the input argument
+	 * @return {@code true} if the input argument matches the predicate,
+	 * otherwise {@code false}
+	 */
+	default boolean test(final T t) {
+		return t != null;
+	}
 
 	/**
 	 * Get the layer id

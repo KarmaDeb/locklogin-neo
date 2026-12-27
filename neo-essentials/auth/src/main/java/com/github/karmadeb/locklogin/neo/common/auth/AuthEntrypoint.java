@@ -1,6 +1,7 @@
 package com.github.karmadeb.locklogin.neo.common.auth;
 
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
+import com.github.karmadeb.locklogin.neo.api.bukkit.observer.Observer;
 import com.github.karmadeb.locklogin.neo.api.configuration.registry.ConfigFile;
 import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleDir;
 import com.github.karmadeb.locklogin.neo.common.auth.command.LoginCommand;
@@ -9,7 +10,6 @@ import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
 import com.github.karmadeb.locklogin.neo.common.auth.locale.AuthLocale;
 import com.github.karmadeb.locklogin.neo.common.auth.layer.PasswordLoginLayer;
 import com.github.karmadeb.locklogin.neo.common.auth.layer.PasswordRegisterLayer;
-import com.github.karmadeb.locklogin.neo.common.bukkit.command.RuntimeCommandManager;
 import com.github.karmadeb.locklogin.neo.common.command.CommandManager;
 import com.github.karmadeb.locklogin.neo.common.command.runner.CommandRunner;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -18,7 +18,8 @@ import me.lucko.commodore.CommodoreProvider;
 import me.lucko.commodore.file.CommodoreFileReader;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
-import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
@@ -48,7 +49,7 @@ public final class AuthEntrypoint {
 	 * Logic to run after an extension has been enabled
 	 * @param plugin the plugin
 	 */
-	public void setup(final JavaPlugin plugin) {
+	public void setupBukkit(final JavaPlugin plugin) {
 		LockLogin<?> api = LockLogin.get();
 
 		RegistrationConfig config = api.configurations().part(ConfigFile.PLUGIN_CONFIG, RegistrationConfig.class)

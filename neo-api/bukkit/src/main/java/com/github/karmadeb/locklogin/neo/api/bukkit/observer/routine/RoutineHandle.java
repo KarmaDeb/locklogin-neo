@@ -6,24 +6,25 @@ import org.jetbrains.annotations.NotNull;
 /**
  * The routine handle allows to manage an attached
  * routine
- * @param <T> the entity type
+ * @param <O> the observer type
+ * @param <R> the entity type
  */
 @SuppressWarnings("unused")
-public interface RoutineHandle<T> {
+public interface RoutineHandle<O, R> {
 
 	/**
 	 * Get the routine observer
 	 * @return the observer
 	 */
 	@NotNull
-	Observer<T> observer();
+	Observer<O> observer();
 
 	/**
 	 * Get the attached routine
 	 * @return the routine
 	 */
 	@NotNull
-	Routine<? super T> routine();
+	Routine<? super O, ? super R> routine();
 
 	/**
 	 * Resume the routine. Only works after

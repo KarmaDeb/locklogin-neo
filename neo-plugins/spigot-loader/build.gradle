@@ -60,6 +60,7 @@ tasks.named('shadowJar') {
     relocate('org.jooq', 'com.github.karmadeb.locklogin.neo.lib.jooq')
     relocate('io.r2dbc.spi', 'com.github.karmadeb.locklogin.neo.lib.r2dbc.spi')
     relocate('org.reactivestreams', 'com.github.karmadeb.locklogin.neo.lib.reactive.streams')
+    relocate('org.bouncycastle', 'com.github.karmadeb.locklogin.neo.lib.bouncycastle')
 
     relocate('com.zaxxer.hikari', 'com.github.karmadeb.locklogin.neo.lib.hikari')
 
