@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     name: Build ${{ matrix.module }}
-    runs-on: self-hosted
+    runs-on: [karma, self-hosted]
     services:
       postgres:
         image: postgres:17
