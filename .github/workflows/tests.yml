@@ -15,7 +15,20 @@ permissions:
 jobs:
   test:
     runs-on: [self-hosted, Linux]
-
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -25,6 +38,11 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
+
+      - name: Initialize jOOQ schema
+        env:
+          PGPASSWORD: postgres
+        run: psql --host=localhost --port=5432 --username=postgres --dbname=postgres --file=.github/scripts/init-jooq-schema.sql
 
       - name: Grant execute permission for Gradle wrapper
         run: chmod +x gradlew
