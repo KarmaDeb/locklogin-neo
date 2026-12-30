@@ -1,10 +1,10 @@
 package com.github.karmadeb.locklogin.neo.spigot.event;
 
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
-import com.github.karmadeb.locklogin.neo.api.bukkit.observer.Observer;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
 import com.github.karmadeb.locklogin.neo.bukkit.limbo.LimboLocation;
-import org.bukkit.ChatColor;
+import com.github.karmadeb.locklogin.neo.common.audience.AudienceLegacyPlatform;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -30,20 +30,25 @@ public final class PlayerSpawnEvent implements Listener {
 		LimboLocation location = new LimboLocation(plugin, player);
 		event.setSpawnLocation(location.limbo());
 		location.save(targetLocation);
+		player.setGameMode(GameMode.SPECTATOR);
 
 		AuthSession<Player> session = api.persistence().users().session(player);
-		Observer<Player> observer = Observer.forPlayer(plugin, player);
-		// TODO: Add a repeated task to ask to authenticate
-
 		session.then((rs, fail) -> {
 			if (rs) {
-				location.restore();
+				api.platform().scheduler().synchronize(() -> {
+					location.restore();
+					player.setNoDamageTicks(20 * 5);
+				});
+
 				return;
 			}
 
 			switch (fail.result()) {
-				case KICK -> player.kickPlayer(ChatColor.translateAlternateColorCodes('&', fail.reason()));
-				case MESSAGE -> player.sendMessage(ChatColor.translateAlternateColorCodes('&', fail.reason()));
+				case KICK -> player.kickPlayer(
+						AudienceLegacyPlatform.get().resolve(player, fail.reason())
+				);
+				case MESSAGE -> player.sendMessage(
+						AudienceLegacyPlatform.get().resolve(player, fail.reason()));
 			}
 		});
 	}

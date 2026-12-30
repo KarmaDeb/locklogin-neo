@@ -5,11 +5,13 @@ import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
 import com.github.karmadeb.locklogin.neo.api.security.HashManager.Purpose;
 import com.github.karmadeb.locklogin.neo.api.security.HashMethod;
+import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer.Hook;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession.Stage;
 import com.github.karmadeb.locklogin.neo.api.security.hash.Hash;
 import com.github.karmadeb.locklogin.neo.api.user.account.Account;
 import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
+import com.github.karmadeb.locklogin.neo.common.auth.layer.PasswordLoginLayer;
 import com.github.karmadeb.locklogin.neo.common.command.runner.CommandRunner;
 import com.github.karmadeb.locklogin.neo.common.command.sender.AgnosticCommandSender;
 import com.github.karmadeb.locklogin.neo.common.command.sender.AgnosticPlayerSender;
@@ -148,7 +150,9 @@ public final class LoginCommand implements CommandRunner {
 				entity.account().save();
 			}
 
+			metadata.unset(CHALLENGE_METADATA_KEY);
 			sender.sendMessage(Component.translatable("auth.login.success"));
+
 			api.platform().scheduler().runSync(hook);
 		} catch (Throwable ex) {
 			api.platform().logger().error("Uncaught exception while processing /login command", ex);

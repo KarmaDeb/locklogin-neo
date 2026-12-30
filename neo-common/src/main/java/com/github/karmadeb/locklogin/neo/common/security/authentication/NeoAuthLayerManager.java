@@ -7,12 +7,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock;
 
 @SuppressWarnings("unused")
 public class NeoAuthLayerManager implements AuthLayerManager {
 
-	private final Map<NamespacedIdentity, AuthLayer<?>> layers = new ConcurrentHashMap<>();
+	private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
+	private final Map<NamespacedIdentity, AuthLayer<?>> layers = new LinkedHashMap<>();
 
 	/**
 	 * Register a new auth layer. This method returns
@@ -23,13 +26,23 @@ public class NeoAuthLayerManager implements AuthLayerManager {
 	 */
 	@Override
 	public boolean register(final @NotNull AuthLayer<?> layer) {
-		NamespacedIdentity id = Objects.requireNonNull(layer).id();
-		if (this.layers.containsKey(id)) {
-			return false;
-		}
+		synchronized (this.lock) {
+			ReadLock read = this.lock.readLock();
 
-		this.layers.put(id, layer);
-		return true;
+			try {
+				read.lock();
+				NamespacedIdentity id = Objects.requireNonNull(layer).id();
+				if (this.layers.containsKey(id)) {
+					return false;
+				}
+
+				this.layers.put(id, layer);
+				return true;
+			} finally {
+				read.unlock();
+				this.lock.notifyAll();
+			}
+		}
 	}
 
 	/**
@@ -43,7 +56,16 @@ public class NeoAuthLayerManager implements AuthLayerManager {
 	 */
 	@Override
 	public Optional<AuthLayer<?>> get(final @NotNull NamespacedIdentity id) {
-		return Optional.ofNullable(this.layers.get(id));
+		synchronized (this.lock) {
+			WriteLock write = this.lock.writeLock();
+			try {
+				write.lock();
+				return Optional.ofNullable(this.layers.get(id));
+			} finally {
+				write.unlock();
+				this.lock.notifyAll();
+			}
+		}
 	}
 
 	/**
@@ -53,6 +75,15 @@ public class NeoAuthLayerManager implements AuthLayerManager {
 	 */
 	@Override
 	public @NotNull @Unmodifiable Collection<AuthLayer<?>> collect() {
-		return Collections.unmodifiableCollection(this.layers.values());
+		synchronized (this.lock) {
+			WriteLock write = this.lock.writeLock();
+			try {
+				write.lock();
+				return Collections.unmodifiableCollection(this.layers.values());
+			} finally {
+				write.unlock();
+				this.lock.notifyAll();
+			}
+		}
 	}
 }

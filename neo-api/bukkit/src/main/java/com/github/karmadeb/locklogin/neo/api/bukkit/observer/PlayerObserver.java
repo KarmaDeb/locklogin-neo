@@ -1,6 +1,7 @@
 package com.github.karmadeb.locklogin.neo.api.bukkit.observer;
 
 import com.github.karmadeb.locklogin.neo.api.GenericBiPredicate;
+import com.github.karmadeb.locklogin.neo.api.agnostic.ServerPlatform;
 import com.github.karmadeb.locklogin.neo.api.bukkit.observer.routine.Routine;
 import com.github.karmadeb.locklogin.neo.api.bukkit.observer.routine.RoutineHandle;
 import org.bukkit.Bukkit;
@@ -8,10 +9,7 @@ import org.bukkit.damage.DamageSource;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Event;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.HandlerList;
-import org.bukkit.event.Listener;
+import org.bukkit.event.*;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
@@ -292,7 +290,7 @@ public final class PlayerObserver extends Observer<Player> {
 			}
 
 			handle.run(casted);
-		}, this.plugin, true);
+		}, this.plugin, false);
 	}
 
 	private Runnable taskRunner(final ObserverHandle<Player, Player> handle) {

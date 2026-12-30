@@ -36,6 +36,29 @@ public interface AuthLayer<T> {
 	}
 
 	/**
+	 * Evaluates if this layer can run the specified command.
+	 * By default, every layer allows for any command. However,
+	 * this behavior should and can be changed. Look at essentials
+	 * auth layers for examples
+	 * @param label the command label
+	 * @return if the command can be run
+	 */
+	default boolean canRun(final String label) {
+		return true;
+	}
+
+	/**
+	 * Appends an extra command to the list of commands this
+	 * layer allows to execute. The final decision is completely
+	 * up to the layer, meaning a layer could simply not implement
+	 * this method to deny any "sutile" command whitelist. Once a
+	 * sutile run is allowed, it cannot be denied back unless the layer
+	 * logic does so
+	 * @param label the command to include
+	 */
+	default void addSutileRun(final String label) {}
+
+	/**
 	 * Get the layer id
 	 * @return the ID of the layer
 	 */
@@ -119,6 +142,7 @@ public interface AuthLayer<T> {
 	 */
 	final class Hook implements SneakyRunnable {
 
+		private boolean cancelled = false;
 		private boolean processed = false;
 		private HookFailure result;
 
@@ -154,7 +178,7 @@ public interface AuthLayer<T> {
 		 * Complete the hook successfully
 		 */
 		public void successful() {
-			if (this.processed) {
+			if (this.processed || this.cancelled) {
 				return;
 			}
 
@@ -178,11 +202,11 @@ public interface AuthLayer<T> {
 		 */
 		@Contract("null -> fail")
 		public void failure(final HookFailure reason) {
-			if (this.processed) {
+			this.result = Objects.requireNonNull(reason);
+			if (this.processed || this.cancelled) {
 				return;
 			}
 
-			this.result = Objects.requireNonNull(reason);
 			processed = true;
 
 			try {
@@ -207,6 +231,9 @@ public interface AuthLayer<T> {
 		@Contract("null -> fail")
 		public Hook onSuccess(final Runnable op) {
 			Objects.requireNonNull(op);
+			if (this.cancelled) {
+				return this;
+			}
 
 			if (this.processed && this.result == null) {
 				wrapSafely(op).run();
@@ -226,6 +253,10 @@ public interface AuthLayer<T> {
 		@Contract("null -> fail")
 		public Hook onFailure(final Runnable op) {
 			Objects.requireNonNull(op);
+			if (this.cancelled) {
+				return this;
+			}
+
 			return this.onFailure(_ -> op.run());
 		}
 
@@ -237,6 +268,9 @@ public interface AuthLayer<T> {
 		@Contract("null -> fail")
 		public Hook onFailure(final Consumer<HookFailure> op) {
 			Objects.requireNonNull(op);
+			if (this.cancelled) {
+				return this;
+			}
 
 			if (this.processed && this.result != null) {
 				wrapSafely(op).accept(this.result);
@@ -256,6 +290,9 @@ public interface AuthLayer<T> {
 		@Contract("null -> fail")
 		public Hook always(final Runnable op) {
 			Objects.requireNonNull(op);
+			if (this.cancelled) {
+				return this;
+			}
 
 			if (this.processed && this.result == null) {
 				wrapSafely(op).run();
@@ -289,6 +326,16 @@ public interface AuthLayer<T> {
 		@Override
 		public void run() {
 			this.successful();
+		}
+
+		public void cancel() {
+			if (this.cancelled || this.processed) {
+				return;
+			}
+
+			this.cancelled = true;
+			this.onFailure.clear();
+			this.onSuccess.clear();
 		}
 	}
 

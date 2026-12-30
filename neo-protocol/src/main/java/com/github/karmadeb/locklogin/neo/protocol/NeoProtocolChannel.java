@@ -141,7 +141,7 @@ public final class NeoProtocolChannel {
 
 		@Override
 		public CompletionStage<?> onClose(final @NotNull WebSocket webSocket, final int statusCode, final @NotNull String reason) {
-			api.platform().logger().warn("LockLogin protocol socket disconnected (" + statusCode + "): " + reason);
+			api.platform().logger().warn("LockLogin protocol socket disconnected ({}): {}", statusCode, reason);
 
 			activeSocket.compareAndSet(webSocket, null);
 			scheduleReconnect(1);

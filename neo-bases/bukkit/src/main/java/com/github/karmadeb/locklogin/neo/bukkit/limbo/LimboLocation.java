@@ -18,10 +18,12 @@ public final class LimboLocation {
 	private static World world;
 
 	private final NamespacedKey locationKey;
+	private final NamespacedKey gameModeKey;
 	private final Player player;
 
 	public LimboLocation(final JavaPlugin plugin, final Player player) {
 		this.locationKey = NamespacedKey.fromString("locklogin-last-location", plugin);
+		this.gameModeKey = NamespacedKey.fromString("locklogin-last-mode", plugin);
 		this.player = player;
 	}
 
@@ -69,21 +71,22 @@ public final class LimboLocation {
 
 		if (!preWorld.getUID().equals(world.getUID())) {
 			PersistentDataContainer container = player.getPersistentDataContainer();
+			container.set(gameModeKey, PersistentDataType.STRING, player.getGameMode().name());
 			container.set(locationKey, LocationDataType.TYPE, location);
 		}
-
-		player.teleport(limbo(), TeleportCause.PLUGIN);
 	}
 
 	public void restore() {
 		World currWorld = player.getWorld();
-		if (currWorld.getUID().equals(world.getUID())) {
+		if (!currWorld.getUID().equals(world.getUID())) {
 			return;
 		}
 
 		PersistentDataContainer container = player.getPersistentDataContainer();
+		String gamemode = container.get(gameModeKey, PersistentDataType.STRING);
 		Location location = container.get(locationKey, LocationDataType.TYPE);
 		container.remove(locationKey);
+		container.remove(gameModeKey);
 
 		if (location == null) {
 			Bukkit.getLogger().warning("Failed to load player " + this.player.getName() +
@@ -91,8 +94,12 @@ public final class LimboLocation {
 
 			location = Bukkit.getWorlds().getFirst().getSpawnLocation();
 		}
+		if (gamemode == null) {
+			gamemode = GameMode.SURVIVAL.name();
+		}
 
 		player.teleport(location, TeleportCause.PLUGIN);
+		player.setGameMode(GameMode.valueOf(gamemode));
 	}
 
 	private static final class LocationDataType implements PersistentDataType<String, Location> {

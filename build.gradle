@@ -5,10 +5,6 @@ plugins {
 group = "com.github.karmadeb"
 version = "1.0-SNAPSHOT"
 
-repositories {
-    mavenCentral()
-}
-
 dependencies {
     testImplementation(platform("org.junit:junit-bom:6.0.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -24,17 +20,7 @@ subprojects {
         plugin("java")
     }
 
-    repositories {
-        mavenLocal()
-        mavenCentral()
-        maven { url 'https://repo.papermc.io/repository/maven-public/' }
-    }
-
     if (project.name != "neo-api") {
-        repositories {
-            maven { url 'https://repo.lucko.me/' }
-        }
-
         dependencies {
             if (project.name != "neo-api-bridge") {
                 compileOnly(project(":neo-api-bridge"))
@@ -60,16 +46,6 @@ subprojects {
     }
 
     if (project.name == "bukkit" || project.name == "spigot" || project.parent?.name == "neo-essentials") {
-        repositories {
-            maven {
-                url = "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
-            }
-            maven {
-                url = "https://repo.codemc.io/repository/nms-local/"
-            }
-            mavenLocal()
-        }
-
         dependencies {
             if (project.name == "spigot") {
                 compileOnly('org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT')

@@ -5,18 +5,6 @@ plugins {
 group = 'com.github.karmadeb.neo-api'
 version = '1.0-SNAPSHOT'
 
-repositories {
-    maven {
-        name = "spigotmc-repo"
-        url = "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
-    }
-    maven {
-        name = "codemc-nms-repo"
-        url = "https://repo.codemc.io/repository/nms-local/"
-    }
-    mavenLocal()
-}
-
 dependencies {
     testImplementation platform('org.junit:junit-bom:6.0.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'

@@ -1,0 +1,38 @@
+import org.gradle.api.initialization.resolve.RepositoriesMode
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        mavenLocal()
+        mavenCentral()
+        maven { url 'https://repo.papermc.io/repository/maven-public/' }
+        maven { url 'https://www.jitpack.io' }
+        maven { url 'https://repo.lucko.me/' }
+        maven {
+            url = "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
+        }
+        maven {
+            url = "https://repo.codemc.io/repository/nms-local/"
+        }
+    }
+}
+
+rootProject.name = "locklogin-neo"
+include("neo-api")
+include("neo-common")
+include("neo-api-bridge")
+include("neo-essentials")
+include("neo-essentials:jooq")
+include("neo-essentials:crypto")
+include("neo-essentials:auth")
+include("neo-bases")
+include("neo-bases:bukkit")
+include("neo-plugins")
+include("neo-plugins:spigot")
+include("neo-plugins:spigot-loader")
+include("neo-common:bootstrap")
+include("neo-api:bukkit")
+include("neo-common:bukkit")
+
+// For now this will be disabled
+//include("neo-protocol")

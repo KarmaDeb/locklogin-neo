@@ -6,6 +6,7 @@ import com.github.karmadeb.locklogin.neo.common.i18n.keys.Key;
 public final class AuthKey extends Key {
 
 	public final String already = build("already");
+	public final String timeout = build("timeout");
 
 	public AuthKey(String key) {
 		super(String.format("%s.auth", key));

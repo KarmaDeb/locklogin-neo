@@ -14,13 +14,13 @@ public final class PlayerSessionStateEvent extends PlayerEvent {
 
 	private static final HandlerList HANDLER_LIST = new HandlerList();
     private final AuthSession<Player> session;
-	private final AuthSession.Stage old;
-	private final AuthSession.Stage current;
+	private final AuthSession.LayerStage old;
+	private final AuthSession.LayerStage current;
 
 	public PlayerSessionStateEvent(final @NotNull Player who,
 								   final @NotNull AuthSession<Player> session,
-								   final @NotNull AuthSession.Stage oldStage,
-								   final @NotNull AuthSession.Stage newStage) {
+								   final @NotNull AuthSession.LayerStage oldStage,
+								   final @NotNull AuthSession.LayerStage newStage) {
 		super(who);
 		this.session = session;
 		this.old = oldStage;
@@ -41,7 +41,7 @@ public final class PlayerSessionStateEvent extends PlayerEvent {
 	 * @return the old stage
 	 */
 	@NotNull
-	public AuthSession.Stage getOldStage() {
+	public AuthSession.LayerStage getOldStage() {
 		return this.old;
 	}
 
@@ -50,7 +50,7 @@ public final class PlayerSessionStateEvent extends PlayerEvent {
 	 * @return the new stage
 	 */
 	@NotNull
-	public AuthSession.Stage getNewStage() {
+	public AuthSession.LayerStage getNewStage() {
 		return this.current;
 	}
 

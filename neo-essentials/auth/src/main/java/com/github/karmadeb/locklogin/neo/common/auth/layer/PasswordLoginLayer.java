@@ -2,11 +2,12 @@ package com.github.karmadeb.locklogin.neo.common.auth.layer;
 
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
+import com.github.karmadeb.locklogin.neo.api.agnostic.ServerPlatform;
 import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapter;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
+import com.github.karmadeb.locklogin.neo.api.user.account.Account;
 import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
 import com.github.karmadeb.locklogin.neo.common.metadata.VirtualMetadata;
-import com.github.karmadeb.locklogin.neo.common.security.authentication.NeoAuthSession;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
@@ -83,11 +84,32 @@ public class PasswordLoginLayer extends PlayerAdapter.Layer {
 			return false;
 		}
 
-		return playerAdapter.getUniqueId().flatMap(uuid -> {
-			LockLogin<?> api = LockLogin.get();
-			return api.persistence().users().account(uuid).join();
-		}).map(account ->
-				account.registeredAt().isPresent()).orElse(false);
+		UUID uniqueId = playerAdapter.getUniqueId().orElse(null);
+		if (uniqueId == null) {
+			return false;
+		}
+
+		LockLogin<?> api = LockLogin.get();
+		Optional<? extends Account> query = api.persistence().users().account(uniqueId).join();
+		if (query.isEmpty()) {
+			return false;
+		}
+
+		Account account = query.get();
+		return account.registeredAt().isPresent();
+	}
+
+	/**
+	 * Evaluates if this layer can run the specified command.
+	 * By default, every layer allows for any command. However,
+	 * this behavior should and can be changed
+	 *
+	 * @param label the command label
+	 * @return if the command can be run
+	 */
+	@Override
+	public boolean canRun(final String label) {
+		return "login".equalsIgnoreCase(label);
 	}
 
 	/**
@@ -112,7 +134,6 @@ public class PasswordLoginLayer extends PlayerAdapter.Layer {
 
 		VirtualMetadata<UUID> metadata = VirtualMetadata.metadata(uniqueId);
 		metadata.set(CHALLENGE_METADATA_KEY, hook);
-		System.out.println(metadata);
 
 		return hook;
 	}

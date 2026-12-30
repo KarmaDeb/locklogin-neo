@@ -5,11 +5,6 @@ plugins {
 group = 'com.github.karmadeb.neo-plugins'
 version = '1.0-SNAPSHOT'
 
-repositories {
-    mavenCentral()
-    mavenLocal()
-}
-
 dependencies {
     //noinspection VulnerableLibrariesLocal
     compileOnly(project(':neo-common:bootstrap'))

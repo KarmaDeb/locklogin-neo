@@ -10,6 +10,7 @@ import com.github.karmadeb.locklogin.neo.bukkit.events.*;
 import com.github.karmadeb.locklogin.neo.bukkit.limbo.LimboLocation;
 import com.github.karmadeb.locklogin.neo.common.bootstrap.Bootstrap;
 import com.github.karmadeb.locklogin.neo.common.bukkit.audience.BukkitAudience;
+import com.github.karmadeb.locklogin.neo.common.bukkit.audience.BukkitLegacyAudience;
 import com.github.karmadeb.locklogin.neo.common.bukkit.bridge.BukkitPlayerAdapter;
 import com.github.karmadeb.locklogin.neo.common.bukkit.command.RuntimeCommandManager;
 import com.github.karmadeb.locklogin.neo.common.i18n.system.SystemLocalization;
@@ -49,7 +50,7 @@ public final class LockLoginPlugin implements Bootstrap {
 	public void onLoad() {
 		new RuntimeCommandManager().registerManager();
 
-		api.localizations().append(LocaleDir.MESSAGES, new SystemLocalization());
+		api.localizations().append(LocaleDir.INTERNALS, new SystemLocalization());
 		api.setStage(Stage.CONFIGURATION);
 		loader.configure();
 	}
@@ -58,6 +59,7 @@ public final class LockLoginPlugin implements Bootstrap {
 	public void onEnable() {
 		this.audience = BukkitAudiences.create(plugin);
 		BukkitAudience.register(this.audience);
+		BukkitLegacyAudience.registerPlatform();
 
 		LimboLocation.setup();
 
@@ -79,9 +81,8 @@ public final class LockLoginPlugin implements Bootstrap {
 
 		PluginManager manager = Bukkit.getPluginManager();
 
-		// TODO: Make this not a hardcoded set
-		manager.registerEvents(new PlayerJoinListener(), this.plugin);
-		manager.registerEvents(new PlayerChatListener(Set.of("login", "register")), this.plugin);
+		manager.registerEvents(new PlayerJoinListener(this.plugin), this.plugin);
+		manager.registerEvents(new PlayerChatListener(), this.plugin);
 		manager.registerEvents(new PlayerMoveListener(), this.plugin);
 		manager.registerEvents(new PlayerDangerEvent(this.decisions), this.plugin);
 		manager.registerEvents(new PlayerRespawnListener(), this.plugin);

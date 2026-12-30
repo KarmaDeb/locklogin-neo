@@ -1,7 +1,6 @@
 package com.github.karmadeb.locklogin.neo.common.auth;
 
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
-import com.github.karmadeb.locklogin.neo.api.bukkit.observer.Observer;
 import com.github.karmadeb.locklogin.neo.api.configuration.registry.ConfigFile;
 import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleDir;
 import com.github.karmadeb.locklogin.neo.common.auth.command.LoginCommand;
@@ -10,16 +9,14 @@ import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
 import com.github.karmadeb.locklogin.neo.common.auth.locale.AuthLocale;
 import com.github.karmadeb.locklogin.neo.common.auth.layer.PasswordLoginLayer;
 import com.github.karmadeb.locklogin.neo.common.auth.layer.PasswordRegisterLayer;
+import com.github.karmadeb.locklogin.neo.common.auth.locale.AuthLocaleInternals;
 import com.github.karmadeb.locklogin.neo.common.command.CommandManager;
 import com.github.karmadeb.locklogin.neo.common.command.runner.CommandRunner;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import me.lucko.commodore.Commodore;
 import me.lucko.commodore.CommodoreProvider;
 import me.lucko.commodore.file.CommodoreFileReader;
-import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
-import org.bukkit.entity.Player;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
@@ -43,6 +40,7 @@ public final class AuthEntrypoint {
 
 		api.configurations().append(ConfigFile.PLUGIN_CONFIG, new RegistrationConfig());
 		api.localizations().append(LocaleDir.MESSAGES, new AuthLocale());
+		api.localizations().append(LocaleDir.INTERNALS, new AuthLocaleInternals());
 	}
 
 	/**
@@ -55,8 +53,8 @@ public final class AuthEntrypoint {
 		RegistrationConfig config = api.configurations().part(ConfigFile.PLUGIN_CONFIG, RegistrationConfig.class)
 				.orElseThrow();
 
-		api.authLayers().register(new PasswordRegisterLayer(config));
 		api.authLayers().register(new PasswordLoginLayer(config));
+		api.authLayers().register(new PasswordRegisterLayer(config));
 
 		registerCommand(plugin, () -> new LoginCommand(config));
 		registerCommand(plugin, () -> new RegisterCommand(config));
@@ -92,7 +90,7 @@ public final class AuthEntrypoint {
 			LiteralCommandNode<?> node = CommodoreFileReader.INSTANCE.parse(stream);
 			commodore.register(command, node);
 		} catch (IOException ex) {
-			api.platform().logger().warn("Failed to setup commodore for command " + command.getLabel());
+			api.platform().logger().warn("Failed to setup commodore for command {}", command.getLabel());
 		}
 	}
 }

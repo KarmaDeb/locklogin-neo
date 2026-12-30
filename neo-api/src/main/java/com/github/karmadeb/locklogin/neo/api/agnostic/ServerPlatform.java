@@ -1,5 +1,6 @@
 package com.github.karmadeb.locklogin.neo.api.agnostic;
 
+import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
 import org.jetbrains.annotations.NotNull;
 
@@ -14,6 +15,15 @@ import java.nio.file.Path;
  * gracefully
  */
 public interface ServerPlatform {
+
+	/**
+	 * Get the current server platform
+	 * @return the server platform
+	 */
+	@NotNull
+	static ServerPlatform get() {
+		return LockLogin.get().platform();
+	}
 
 	/**
 	 * Get the platform id, unlike many parts of the

@@ -8,11 +8,6 @@ plugins {
 group = 'com.github.karmadeb.neo-essentials'
 version = '1.0-SNAPSHOT'
 
-repositories {
-    mavenLocal()
-    mavenCentral()
-}
-
 dependencies {
     compileOnly("org.jooq:jooq:3.21.9")
 

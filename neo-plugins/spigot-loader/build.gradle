@@ -5,19 +5,6 @@ plugins {
 group = 'com.github.karmadeb.neo-plugins'
 version = '1.0-SNAPSHOT'
 
-repositories {
-    mavenCentral()
-    maven {
-        name = "spigotmc-repo"
-        url = "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
-    }
-    maven {
-        name = "codemc-nms-repo"
-        url = "https://repo.codemc.io/repository/nms-local/"
-    }
-    mavenLocal()
-}
-
 dependencies {
     //noinspection VulnerableLibrariesLocal
     compileOnly('org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT')

@@ -2,15 +2,15 @@ package com.github.karmadeb.locklogin.neo.common.security.authentication;
 
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
+import com.github.karmadeb.locklogin.neo.api.agnostic.ServerPlatform;
 import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapter;
-import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapterFactory;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer.Hook;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer.HookFailure;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer.Result;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
+import com.github.karmadeb.locklogin.neo.api.sneaky.SneakyBiConsumer;
 import com.github.karmadeb.locklogin.neo.common.struct.SortedDuplexMap;
-import com.github.karmadeb.locklogin.neo.common.struct.SortedDuplexMap.Walker;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -29,12 +29,17 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 	private final Class<T> type;
 
 	private final AtomicReference<AuthLayer<T>> layer = new AtomicReference<>();
+	private final AtomicReference<Hook> master = new AtomicReference<>();
+	private final AtomicReference<Hook> challenge = new AtomicReference<>();
+
 	private final SortedDuplexMap<NamespacedIdentity, AuthLayer<T>> layers = new SortedDuplexMap<>();
 	private final Set<NamespacedIdentity> disabled = new HashSet<>();
 	private final Set<BiConsumer<Boolean, HookFailure>> handlers = new LinkedHashSet<>();
 	private final CompletableFuture<Boolean> futureResult = new CompletableFuture<>();
+	private final Set<SneakyBiConsumer<T, StateSnapshot>> hooks = ConcurrentHashMap.newKeySet();
 
 	private volatile Thread executionThread;
+	private T player;
 	private boolean running = false;
 	private int cancel = 1;
 
@@ -55,6 +60,21 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 		for (AuthLayer<?> layer : sortTopologically(layers)) {
 			this.add(layer);
 		}
+	}
+
+	/**
+	 * Subscribe for session state updates
+	 *
+	 * @param consumer the consumer
+	 */
+	@Override
+	public void subscribe(final SneakyBiConsumer<T, StateSnapshot> consumer) {
+		Objects.requireNonNull(consumer);
+		if (this.result != null) {
+			return;
+		}
+
+		this.hooks.add(consumer);
 	}
 
 	/**
@@ -92,12 +112,22 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 	 */
 	@Override
 	public void stage(final @NotNull Stage stage) {
+		Objects.requireNonNull(stage);
 		if (this.result != null) {
 			this.stage = Stage.FINISHED;
 			return;
 		}
 
-		this.stage = stage;
+		if (this.stage != stage) {
+			AuthLayer<T> currentLayer = this.layer.get();
+			Stage previous = this.stage;
+			this.stage = stage;
+			if (this.player != null) {
+				notifySubscribers(this.player,
+						new LayerStage(currentLayer, previous),
+						new LayerStage(currentLayer, stage));
+			}
+		}
 	}
 
 	/**
@@ -138,30 +168,11 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 		}
 
 		if (layer.type().equals(PlayerAdapter.class)) {
-			AuthLayer<T> proxy = new AuthLayer<>() {
-				@Override
-				public @NotNull Class<T> type() {
-					return NeoAuthSession.this.type;
-				}
+			// noinspection unchecked
+			AuthLayer<PlayerAdapter> adapted = (AuthLayer<PlayerAdapter>) layer;
+			ProxiedAuthLayer<T> proxied = new ProxiedAuthLayer<>(this.type, adapted);
 
-				@Override
-				public @NotNull Hook challenge(final @NotNull T player) {
-					PlayerAdapter adapter = PlayerAdapterFactory.adapt(player).orElse(null);
-					if (adapter == null) {
-						return Hook.completed(Result.SILENT.reason("Failed to adapt client"));
-					}
-
-					// noinspection unchecked
-					return ((AuthLayer<PlayerAdapter>) layer).challenge(adapter);
-				}
-
-				@Override
-				public @NotNull NamespacedIdentity id() {
-					return layer.id();
-				}
-			};
-
-			layers.insertBefore(before, layer.id(), proxy);
+			layers.insertBefore(before, layer.id(), proxied);
 			return true;
 		}
 
@@ -255,22 +266,28 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 	 */
 	@Override
 	public void start(final @NotNull T player) {
+		Objects.requireNonNull(player);
 		if (this.running || this.result != null) {
 			return;
 		}
 
 		this.executionThread = Thread.currentThread();
-		Iterator<AuthLayer<T>> iterator = this.layers.values().iterator();
-		if (!iterator.hasNext()) {
+		this.player = player;
+		List<AuthLayer<T>> walker = new LinkedList<>(this.layers.values().toList());
+
+		if (walker.isEmpty()) {
 			return;
 		}
 
-		Hook master = new Hook()
+		if (this.master.compareAndSet(null, new Hook()
 				.onSuccess(() -> this.result = true)
 				.onFailure(failure -> {
 					this.result = false;
 					this.failure = failure;
 				}).always(() -> {
+					this.master.set(null);
+					transitionState(player, null, Stage.FINISHED);
+
 					try {
 						for (BiConsumer<Boolean, HookFailure> handler : this.handlers) {
 							handler.accept(this.result, this.failure);
@@ -280,48 +297,142 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 						this.running = false;
 						this.futureResult.complete(this.result);
 					}
-				});
+				}))) {
+			resolveWalker(player, false, walker, new HashSet<>(), this.master.get());
+		}
+	}
 
-		Walker<AuthLayer<T>> walker = this.layers.navigate();
-		if (walker == null) {
-			master.failure(Result.KICK.reason(KICK_REASON_COMPROMISED));
+	/**
+	 * Complete the session to success
+	 */
+	@Override
+	public void success() {
+		Hook master = this.master.get();
+		Hook running = this.challenge.get();
+		if (master == null || this.result != null) {
 			return;
 		}
 
-		resolveWalker(player, walker, master);
+		if (running != null) {
+			running.cancel();
+		}
+		master.successful();
 	}
 
-	private void resolveWalker(final T player, final Walker<AuthLayer<T>> walker, final Hook master) {
-		AuthLayer<T> layer = walker.from();
-		Walker<AuthLayer<T>> target = walker.to();
+	/**
+	 * Complete the session at this very moment. This will stop any
+	 * authentication process and set the session with the provided
+	 * failure reason. To complete directly to success see {@link #success()}
+	 *
+	 * @param failure the failure reason
+	 * @return if the session has been completed
+	 */
+	@Override
+	public boolean complete(final @NotNull HookFailure failure) {
+		Hook master = this.master.get();
+		Hook running = this.challenge.get();
 
-		if (!layer.test(player)) {
-			this.disable(layer);
+		if (master == null || this.result != null) {
+			return false;
 		}
 
-		// Disabling while running the walker is possible, as the result of a layer A can cause the disable of layer B
+		if (running != null) {
+			running.cancel();
+		}
+		master.failure(failure);
+		return true;
+	}
+
+	private void resolveWalker(final T player,
+							   final boolean success,
+							   final List<AuthLayer<T>> walker,
+							   final Set<NamespacedIdentity> tested,
+							   final Hook master) {
+		if (this.result != null) {
+			return;
+		}
+
+		if (walker.isEmpty()) {
+			finishWalker(success, master);
+			return;
+		}
+
+		AuthLayer<T> layer = walker.removeFirst();
+
 		if (this.disabled.contains(layer.id())) {
-			if (target == null) {
-				master.failure(Result.KICK.reason(KICK_REASON_COMPROMISED));
+			resolveWalker(player, success, walker, tested, master);
+			return;
+		}
+
+		if (tested.contains(layer.id())) {
+			if (walker.stream().allMatch(candidate -> tested.contains(candidate.id()))) {
+				finishWalker(success, master);
 				return;
 			}
 
-			resolveWalker(player, target, master);
+			walker.add(layer);
+			resolveWalker(player, success, walker, tested, master);
 			return;
 		}
 
-		this.stage = Stage.PENDING;
-		this.layer.set(layer);
+		if (!layer.test(player)) {
+			tested.add(layer.id());
+			if (walker.isEmpty()) {
+				walker.add(layer);
+			} else {
+				walker.add(1, layer);
+			}
+
+			resolveWalker(player, success, walker, tested, master);
+			return;
+		}
+
+		tested.clear();
+		transitionState(player, layer, Stage.PENDING);
 
 		Hook await = layer.challenge(player);
+		this.challenge.set(await);
+
 		await.onSuccess(() -> {
-			if (target == null) {
+			if (walker.isEmpty()) {
 				master.successful();
 				return;
 			}
 
-			resolveWalker(player, target, master);
+			resolveWalker(player, true, walker, tested, master);
 		}).onFailure(master::failure);
+	}
+
+	private void transitionState(final T player, final AuthLayer<T> layer, final Stage stage) {
+		LayerStage previous = new LayerStage(this.layer.get(), this.stage);
+		LayerStage current = new LayerStage(layer, stage);
+
+		if (previous.equals(current)) {
+			return;
+		}
+
+		this.layer.set(layer);
+		this.stage = stage;
+		notifySubscribers(player, previous, current);
+	}
+
+	private void notifySubscribers(final T player, final LayerStage from, final LayerStage to) {
+		StateSnapshot snapshot = new StateSnapshot(from, to);
+		for (SneakyBiConsumer<T, StateSnapshot> hook : this.hooks) {
+			try {
+				hook.accept(player, snapshot);
+			} catch (Exception ex) {
+				ServerPlatform.get().logger().error("Failed to notify authentication session subscriber", ex);
+			}
+		}
+	}
+
+	private static void finishWalker(final boolean success, final Hook master) {
+		if (success) {
+			master.successful();
+		} else {
+			master.failure(Result.KICK.reason(KICK_REASON_COMPROMISED));
+		}
 	}
 
 	/**
@@ -397,6 +508,9 @@ public final class NeoAuthSession<T> implements AuthSession<T> {
 		if (this.result == null) {
 			this.result = false;
 			this.failure = Result.KICK.reason(KICK_REASON_BROKEN);
+			if (this.player != null) {
+				transitionState(this.player, null, Stage.FINISHED);
+			}
 		}
 
 		return true;

@@ -4,10 +4,8 @@ import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
 import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapter;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
-import com.github.karmadeb.locklogin.neo.api.user.account.Account;
 import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
 import com.github.karmadeb.locklogin.neo.common.metadata.VirtualMetadata;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
@@ -92,6 +90,19 @@ public class PasswordRegisterLayer extends PlayerAdapter.Layer {
 	}
 
 	/**
+	 * Evaluates if this layer can run the specified command.
+	 * By default, every layer allows for any command. However,
+	 * this behavior should and can be changed
+	 *
+	 * @param label the command label
+	 * @return if the command can be run
+	 */
+	@Override
+	public boolean canRun(final String label) {
+		return "register".equalsIgnoreCase(label);
+	}
+
+	/**
 	 * Challenge the player. When the method returns true, the
 	 * authentication passes, otherwise it fails. It's important to not
 	 * misbehave this method in returning true instantly if the player
@@ -113,7 +124,6 @@ public class PasswordRegisterLayer extends PlayerAdapter.Layer {
 
 		VirtualMetadata<UUID> metadata = VirtualMetadata.metadata(uniqueId);
 		metadata.set(CHALLENGE_METADATA_KEY, hook);
-		System.out.println(metadata);
 
 		return hook;
 	}

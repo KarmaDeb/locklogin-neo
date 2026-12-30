@@ -21,6 +21,8 @@ import java.util.Objects;
 public final class LocaleDir {
 
 	public static final LocaleDir MESSAGES = new LocaleDir("messages");
+	public static final LocaleDir INTERNALS = new LocaleDir("internals");
+
 	private final Path path;
 
 	/**

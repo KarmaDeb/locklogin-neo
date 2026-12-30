@@ -16,10 +16,6 @@ public final class AuthLocale extends Localization {
 	@Override
 	public void init(final @NotNull LocaleBundle bundle) {
 		bundle.writer(Locale.ENGLISH)
-				.write("locklogin.internals.command.auth.password-login.title", "<gray>You have</gray>")
-				.write("locklogin.internals.command.auth.password-login.subtitle", "<white><time></white><gray> second(s) to login</gray>")
-				.write("locklogin.internals.command.auth.password-register.title", "<gray>You have</gray>")
-				.write("locklogin.internals.command.auth.password-register.subtitle", "<white><time></white><gray> second(s) to register</gray>")
 				.write("auth.login.success", "<green>Successfully logged in. Thanks for playing</green>")
 				.write("auth.login.message", "<red>Please type <gray>/login</gray><white> <password></white></red>")
 				.write("auth.login.incorrect", "<red>Wrong password or user not registered, please try again</red>")
@@ -29,10 +25,6 @@ public final class AuthLocale extends Localization {
 				.write("auth.register.confirmation", "<red>Please type <gray>/register</gray><white> <password> <password></white></red>");
 
 		bundle.writer(Locale.of("es"))
-				.write("locklogin.internals.command.auth.password-login.title", "<gray>Tienes</gray>")
-				.write("locklogin.internals.command.auth.password-login.subtitle", "<white><time></white><gray> segundo(s) para hacer login</gray>")
-				.write("locklogin.internals.command.auth.password-register.title", "<gray>Tienes</gray>")
-				.write("locklogin.internals.command.auth.password-register.subtitle", "<white><time></white><gray> segundo(s) para registrarte</gray>")
 				.write("auth.login.success", "<green>Sesión iniciada satisfactoriamente. Gracias por jugar</green>")
 				.write("auth.login.message", "<red>Por favor, usa <gray>/login</gray><white> <contraseña></white></red>")
 				.write("auth.login.incorrect", "<red>Contraseña incorrecta o usuario no registrado, porfavor inténtalo de nuevo</red>")

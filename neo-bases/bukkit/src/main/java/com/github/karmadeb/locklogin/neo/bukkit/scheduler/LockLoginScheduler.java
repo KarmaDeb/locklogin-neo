@@ -57,6 +57,22 @@ public final class LockLoginScheduler implements PlatformScheduler {
 	}
 
 	/**
+	 * Synchronize execution onto the main platform
+	 * thread
+	 *
+	 * @param execution the execution to synchronize
+	 */
+	@Override
+	public void synchronize(final Runnable execution) {
+		if (Bukkit.isPrimaryThread()) {
+			execution.run();
+			return;
+		}
+
+		Bukkit.getScheduler().runTask(plugin, execution);
+	}
+
+	/**
 	 * Execute an operation asynchronously which
 	 * returns
 	 *

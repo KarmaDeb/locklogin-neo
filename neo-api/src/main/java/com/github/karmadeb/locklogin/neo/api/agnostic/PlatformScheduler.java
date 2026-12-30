@@ -14,6 +14,13 @@ import java.util.concurrent.TimeUnit;
 public interface PlatformScheduler {
 
 	/**
+	 * Synchronize execution onto the main platform
+	 * thread
+	 * @param execution the execution to synchronize
+	 */
+	void synchronize(final Runnable execution);
+
+	/**
 	 * Execute an operation asynchronously which
 	 * returns
 	 * @param task the task to execute

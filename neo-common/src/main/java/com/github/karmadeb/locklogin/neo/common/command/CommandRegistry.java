@@ -1,7 +1,7 @@
 package com.github.karmadeb.locklogin.neo.common.command;
 
-import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.agnostic.PlatformScheduler.Task;
+import com.github.karmadeb.locklogin.neo.api.agnostic.ServerPlatform;
 import com.github.karmadeb.locklogin.neo.common.command.runner.CommandRunner;
 import com.github.karmadeb.locklogin.neo.common.command.sender.AgnosticCommandSender;
 import com.github.karmadeb.locklogin.neo.common.command.sender.AgnosticPlayerSender;
@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @Internal
 public final class CommandRegistry {
 
-	private static final LockLogin<?> api = LockLogin.get();
+	private static final ServerPlatform platform = ServerPlatform.get();
 	private static final Object lock = new Object();
 	private static final Set<CommandRunner> COMMAND_RUNNERS = ConcurrentHashMap.newKeySet();
 
@@ -71,7 +71,7 @@ public final class CommandRegistry {
 			if (!sender.isServer() && task != null) {
 				sender.sendMessage(Component.translatable(Keys.locklogin.internals.commands.busy,
 						Argument.string("command", task.label())));
-				return api.platform().scheduler().completed(null);
+				return platform.scheduler().completed(null);
 			}
 
 			CommandRunner runner = COMMAND_RUNNERS.stream()
@@ -85,19 +85,19 @@ public final class CommandRegistry {
 				// to simply just have covered
 				sender.sendMessage(Component.translatable(Keys.locklogin.internals.commands.unknown,
 						Argument.string("command", label)));
-				return api.platform().scheduler().completed(null);
+				return platform.scheduler().completed(null);
 			}
 
 			if (runner.playerOnly() && (sender.isServer() || !(sender instanceof AgnosticPlayerSender))) {
 				sender.sendMessage(Component.translatable(Keys.locklogin.internals.commands.playeronly,
 						Argument.string("command", label)));
-				return api.platform().scheduler().completed(null);
+				return platform.scheduler().completed(null);
 			}
 
 			tasks.put(id, runner);
 
 			AtomicReference<Task<Void>> timeoutTask = new AtomicReference<>();
-			Task<Void> main = api.platform().scheduler().runAsync(() -> {
+			Task<Void> main = platform.scheduler().runAsync(() -> {
 				try {
 					runner.apply(sender, readonlyArgs);
 				} finally {
@@ -110,7 +110,7 @@ public final class CommandRegistry {
 				}
 			});
 
-			timeoutTask.set(api.platform().scheduler().runAsync(() -> {
+			timeoutTask.set(platform.scheduler().runAsync(() -> {
 				if (!main.closed()) {
 					sender.sendMessage(Component.translatable(
 							Keys.locklogin.internals.commands.timeout,

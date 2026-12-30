@@ -2,8 +2,10 @@ package com.github.karmadeb.locklogin.neo.api.security.authentication;
 
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer.HookFailure;
+import com.github.karmadeb.locklogin.neo.api.sneaky.SneakyBiConsumer;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -23,6 +25,18 @@ import java.util.function.BiConsumer;
  */
 @SuppressWarnings("unused")
 public interface AuthSession<T> extends Future<Boolean> {
+
+	record LayerStage(@Nullable AuthLayer<?> layer, @NotNull Stage stage) {
+		public LayerStage {
+			Objects.requireNonNull(stage);
+		}
+	}
+	record StateSnapshot(@NotNull LayerStage from, @NotNull LayerStage to) {
+		public StateSnapshot {
+			Objects.requireNonNull(from);
+			Objects.requireNonNull(to);
+		}
+	}
 
 	/**
 	 * Current session stage
@@ -48,6 +62,13 @@ public interface AuthSession<T> extends Future<Boolean> {
 		 */
 		FINISHED
 	}
+
+	/**
+	 * Subscribe for session state updates. The layer in either end of a snapshot
+	 * can be null to mark the beginning or end of the authentication pipeline.
+	 * @param consumer the consumer
+	 */
+	void subscribe(final SneakyBiConsumer<T, StateSnapshot> consumer);
 
 	/**
 	 * Get the active authentication layer
@@ -345,6 +366,20 @@ public interface AuthSession<T> extends Future<Boolean> {
 	 * @param player the player to start the process for
 	 */
 	void start(final @NotNull T player);
+
+	/**
+	 * Complete the session to success
+	 */
+	void success();
+
+	/**
+	 * Complete the session at this very moment. This will stop any
+	 * authentication process and set the session with the provided
+	 * failure reason. To complete directly to success see {@link #success()}
+	 * @param failure the failure reason
+	 * @return if the session has been completed
+	 */
+	boolean complete(final @NotNull HookFailure failure);
 
 	/**
 	 * Add a handler for when the session completes the

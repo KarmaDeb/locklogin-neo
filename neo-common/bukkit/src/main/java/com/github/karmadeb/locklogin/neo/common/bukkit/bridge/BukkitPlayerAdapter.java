@@ -2,6 +2,7 @@ package com.github.karmadeb.locklogin.neo.common.bukkit.bridge;
 
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.agnostic.PlatformScheduler.Task;
+import com.github.karmadeb.locklogin.neo.api.agnostic.ServerPlatform;
 import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapter;
 import com.github.karmadeb.locklogin.neo.api.player.protocol.messaging.ActionbarMessage;
 import com.github.karmadeb.locklogin.neo.api.player.protocol.messaging.TitleMessage;
@@ -141,7 +142,7 @@ public final class BukkitPlayerAdapter implements PlayerAdapter {
 		}
 
 		AtomicInteger iterations = new AtomicInteger(Math.max(1, Math.max(20, message.time()) / 60));
-		this.timedActionbar = LockLogin.get().platform().scheduler().scheduleAsync(task -> {
+		this.timedActionbar = ServerPlatform.get().scheduler().scheduleAsync(task -> {
 			if (!this.player.isOnline()) {
 				task.cancel();
 				return;

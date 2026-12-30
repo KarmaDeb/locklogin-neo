@@ -83,6 +83,20 @@ public final class VirtualMetadata<T> {
 	}
 
 	/**
+	 * Unset a value
+	 * @param key the value key
+	 */
+	@Contract("null -> fail")
+	public void unset(final String key) {
+		if (this.closed.get()) {
+			return;
+		}
+
+		Objects.requireNonNull(key);
+		this.entries.remove(key);
+	}
+
+	/**
 	 * Closes this stream and releases any system resources associated
 	 * with it. If the stream is already closed then invoking this
 	 * method has no effect.
