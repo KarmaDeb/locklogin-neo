@@ -34,13 +34,13 @@ subprojects {
             compileOnly(project(":neo-api"))
             testImplementation(project(":neo-api"))
 
-            compileOnly('net.kyori:adventure-api:4.21.0') {
+            compileOnly('net.kyori:adventure-api:5.2.0') {
                 exclude(module: 'adventure-bom')
                 exclude(module: 'checker-qual')
                 exclude(module: 'annotations')
             }
             compileOnly("net.kyori:adventure-text-minimessage:5.2.0")
-            testImplementation('net.kyori:adventure-api:4.21.0')
+            testImplementation('net.kyori:adventure-api:5.2.0')
             testImplementation('net.kyori:adventure-text-minimessage:5.2.0')
         }
     }
@@ -57,7 +57,7 @@ subprojects {
                 compileOnly(project(':neo-common:bukkit'))
             }
 
-            compileOnly('net.kyori:adventure-platform-bukkit:4.4.0') {
+            compileOnly('net.kyori:adventure-platform-bukkit:5.2.0') {
                 exclude(module: 'adventure-bom')
                 exclude(module: 'adventure-api')
                 exclude(module: 'adventure-nbt')

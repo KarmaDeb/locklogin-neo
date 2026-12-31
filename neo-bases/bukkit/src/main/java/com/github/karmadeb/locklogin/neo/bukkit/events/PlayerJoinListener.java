@@ -10,9 +10,13 @@ import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer.Result;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession.Stage;
-import com.github.karmadeb.locklogin.neo.common.audience.AudienceLegacyPlatform;
+import com.github.karmadeb.locklogin.neo.common.audience.AudiencePlatform;
 import com.github.karmadeb.locklogin.neo.common.i18n.keys.Keys;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.translation.Argument;
+import net.kyori.adventure.title.Title;
+import net.kyori.adventure.title.Title.Times;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -22,6 +26,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Contract;
 
+import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -74,6 +79,12 @@ public final class PlayerJoinListener implements Listener {
 			}
 
 			layer.timeout().ifPresent(time -> {
+				Times times = Times.times(
+						Duration.ZERO,
+						Duration.ofMillis(1500),
+						Duration.ZERO
+				);
+
 				AtomicInteger remaining = new AtomicInteger(time);
 				RoutineHandle<Player, Player> h = Observer.forPlayer(plugin, player).onEach(20,
 						(_, scheduler) -> {
@@ -94,17 +105,20 @@ public final class PlayerJoinListener implements Listener {
 								return;
 							}
 
-							String title = AudienceLegacyPlatform.get().resolve(player,
-									Keys.locklogin.internals.commands.auth.title(layer),
-									Argument.numeric("time", rest));
-							String subtitle = AudienceLegacyPlatform.get().resolve(player,
-									Keys.locklogin.internals.commands.auth.subtitle(layer),
-									Argument.numeric("time", rest));
-
-							// Okay maybe I am starting to hate bukkit for its too old text API, but adventure
-							// team too for dropping support to bukkit platform. This might need some kind of
-							// "abstraction" so paper does not need to do this magic title rendereing
-							player.sendTitle(title, subtitle, 0, 25, 0);
+							Audience audience = AudiencePlatform.get().audience(player);
+							audience.showTitle(
+									Title.title(
+											Component.translatable(
+													Keys.locklogin.internals.commands.auth.title(layer),
+													Argument.numeric("time", rest)
+											),
+											Component.translatable(
+													Keys.locklogin.internals.commands.auth.subtitle(layer),
+													Argument.numeric("time", rest)
+											),
+											times
+									)
+							);
 						});
 				lastTimeout.set(h);
 			});

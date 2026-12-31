@@ -193,21 +193,93 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			Relocation.of("commons.collections4", "org{}apache{}commons{}collections4")
 	);
 
+	public static final Dependency OPTION = new Dependency(
+			"ADVENTURE_OPTION",
+			"net{}kyori",
+			"option",
+			"1.1.0",
+			Relocation.of("kyori", "net{}kyori")
+	);
+
+	public static final Dependency ADVENTURE_KEY = new Dependency(
+			"ADVENTURE_KEY",
+			"net{}kyori",
+			"adventure-key",
+			"5.2.0",
+			Relocation.of("kyori", "net{}kyori")
+	);
+
+	public static final Dependency ADVENTURE_NBT = new Dependency(
+			"ADVENTURE_NBT",
+			"net{}kyori",
+			"adventure-nbt",
+			"5.2.0",
+			Relocation.of("kyori", "net{}kyori")
+	);
+
 	public static final Dependency ADVENTURE_API = new Dependency(
 			"ADVENTURE_API",
-			"me.lucko",
+			"net{}kyori",
 			"adventure-api",
-			"4.21.0",
+			"5.2.0",
 			Relocation.of("kyori", "net{}kyori"),
 			Relocation.of("kyori.jspecify", "org{}jspecify"),
 			Relocation.of("kyori.google", "com{}google{}auto")
+	);
+
+	public static final Dependency ADVENTURE_MINIMESSAGE = new Dependency(
+			"ADVENTURE_MINIMESSAGE",
+			"net{}kyori",
+			"adventure-text-minimessage",
+			"5.2.0",
+			Relocation.of("kyori", "net{}kyori")
+	);
+
+	public static final Dependency ADVENTURE_SERIALIZER_LEGACY = new Dependency(
+			"ADVENTURE_SERIALIZER_LEGACY",
+			"net{}kyori",
+			"adventure-text-serializer-legacy",
+			"5.2.0",
+			Relocation.of("kyori", "net{}kyori")
+	);
+
+	public static final Dependency ADVENTURE_SERIALIZER_JSON = new Dependency(
+			"ADVENTURE_SERIALIZER_JSON",
+			"net{}kyori",
+			"adventure-text-serializer-json",
+			"5.2.0",
+			Relocation.of("kyori", "net{}kyori")
+	);
+
+	public static final Dependency ADVENTURE_SERIALIZER_GSON = new Dependency(
+			"ADVENTURE_SERIALIZER_GSON",
+			"net{}kyori",
+			"adventure-text-serializer-gson",
+			"5.2.0",
+			Relocation.of("kyori", "net{}kyori")
+	);
+
+	public static final Dependency ADVENTURE_SERIALIZER_JSON_LEGACY = new Dependency(
+			"ADVENTURE_SERIALIZER_JSON_LEGACY",
+			"net{}kyori",
+			"adventure-text-serializer-json-legacy-impl",
+			"5.2.0",
+			Relocation.of("kyori", "net{}kyori")
+	);
+
+	public static final Dependency ADVENTURE_SERIALIZER_PLAIN = new Dependency(
+			"ADVENTURE_SERIALIZER_PLAIN",
+			"net{}kyori",
+			"adventure-text-serializer-plain",
+			"5.2.0",
+			Relocation.of("kyori", "net{}kyori")
 	);
 
 	public static final Dependency ADVENTURE_PLATFORM_API = new Dependency(
 			"ADVENTURE_PLATFORM_API",
 			"net{}kyori",
 			"adventure-platform-api",
-			"4.4.0",
+			"5.2.0",
 			Relocation.of("kyori", "net{}kyori")
 	);
 
@@ -215,7 +287,7 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			"ADVENTURE_PLATFORM_FACET",
 			"net{}kyori",
 			"adventure-platform-facet",
-			"4.4.0",
+			"5.2.0",
 			Relocation.of("kyori", "net{}kyori")
 	);
 
@@ -223,7 +295,15 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			"ADVENTURE_PLATFORM_BUKKIT",
 			"net{}kyori",
 			"adventure-platform-bukkit",
-			"4.4.0",
+			"5.2.0",
+			Relocation.of("kyori", "net{}kyori")
+	);
+
+	public static final Dependency ADVENTURE_PLATFORM_VIAVERSION = new Dependency(
+			"ADVENTURE_PLATFORM_VIAVERSION",
+			"net{}kyori",
+			"adventure-platform-viaversion",
+			"5.2.0",
 			Relocation.of("kyori", "net{}kyori")
 	);
 
@@ -231,7 +311,7 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			"ADVENTURE_PLATFORM_BUNGEE",
 			"net{}kyori",
 			"adventure-platform-bungeecord",
-			"4.4.1",
+			"5.2.0",
 			Relocation.of("kyori", "net{}kyori")
 	);
 
@@ -257,10 +337,20 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 			APACHE_COMMONS_LANG3,
 			APACHE_COMMONS_COLLECTION4,
 			REACTIVE_STREAMS,
+			OPTION,
+			ADVENTURE_KEY,
+			ADVENTURE_NBT,
 			ADVENTURE_API,
+			ADVENTURE_MINIMESSAGE,
+			ADVENTURE_SERIALIZER_LEGACY,
+			ADVENTURE_SERIALIZER_JSON,
+			ADVENTURE_SERIALIZER_GSON,
+			ADVENTURE_SERIALIZER_PLAIN,
+			ADVENTURE_SERIALIZER_JSON_LEGACY,
 			ADVENTURE_PLATFORM_API,
 			ADVENTURE_PLATFORM_FACET,
 			ADVENTURE_PLATFORM_BUKKIT,
+			ADVENTURE_PLATFORM_VIAVERSION,
 			ADVENTURE_PLATFORM_BUNGEE
 	);
 
@@ -335,7 +425,7 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 	}
 
 	private static byte[] downloadChecksum(String mavenRepo) {
-		RuntimeException group = new RuntimeException("Failed to download checksum");
+		RuntimeException group = new RuntimeException("Failed to download checksum for " + mavenRepo);
 
 		for (Repository repository : Repository.values()) {
 			URI checksumURI = URI.create(repository.url() + mavenRepo + ".sha1");
@@ -349,8 +439,6 @@ public record Dependency(String name, String mavenRepoPath, String version, byte
 				if (response.statusCode() >= 200 && response.statusCode() <= 299) {
 					return HexFormat.of().parseHex(raw);
 				}
-
-				throw new RuntimeException("Failed to fetch " + checksumURI + ". " + response.statusCode() + ": " + raw);
 			} catch (IOException | InterruptedException ex) {
 				group.addSuppressed(ex);
 			}

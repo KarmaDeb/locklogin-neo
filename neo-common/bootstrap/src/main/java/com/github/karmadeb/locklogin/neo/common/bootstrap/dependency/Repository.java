@@ -14,6 +14,34 @@ import java.util.HexFormat;
 import java.util.List;
 
 public enum Repository {
+	TAGLESS {
+		private static final String REPO_URL = "https://nexus.tagless.dev/repository/public/";
+
+		@Override
+		public String url() {
+			return REPO_URL;
+		}
+
+		@Override
+		protected InputStream openStream(Dependency dependency) throws IOException {
+			URL dependencyUrl = URI.create(REPO_URL + dependency.mavenRepoPath()).toURL();
+			return dependencyUrl.openStream();
+		}
+	},
+	TAGLESS_MIRROR {
+		private static final String REPO_URL = "https://nexus.tagless.dev/repository/maven-central/";
+
+		@Override
+		public String url() {
+			return REPO_URL;
+		}
+
+		@Override
+		protected InputStream openStream(Dependency dependency) throws IOException {
+			URL dependencyUrl = URI.create(REPO_URL + dependency.mavenRepoPath()).toURL();
+			return dependencyUrl.openStream();
+		}
+	},
 	LUCKO_MIRROR {
 		private static final String REPO_URL = "https://libraries.luckperms.net/";
 
@@ -43,7 +71,8 @@ public enum Repository {
 		}
 	};
 
-	public static final Collection<Repository> REMOTE_MAVEN_REPOSITORIES = List.of(LUCKO_MIRROR, MAVEN_CENTRAL);
+	public static final Collection<Repository> REMOTE_MAVEN_REPOSITORIES = List.of(TAGLESS, TAGLESS_MIRROR,
+			LUCKO_MIRROR, MAVEN_CENTRAL);
 
 	protected abstract InputStream openStream(final Dependency dependency) throws IOException;
 

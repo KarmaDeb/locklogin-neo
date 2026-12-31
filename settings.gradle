@@ -5,6 +5,8 @@ dependencyResolutionManagement {
     repositories {
         mavenLocal()
         mavenCentral()
+        maven { url 'https://nexus.tagless.dev/repository/public/' }
+        maven { url 'https://nexus.tagless.dev/repository/snapshots/' }
         maven { url 'https://repo.papermc.io/repository/maven-public/' }
         maven { url 'https://www.jitpack.io' }
         maven { url 'https://repo.lucko.me/' }

@@ -24,6 +24,7 @@ public final class SystemLocalization extends Localization {
 				.write(Keys.locklogin.internals.commands.timeout, "<red>Gave up running <gray><command></gray> after<gray> <time></gray> seconds</red>")
 				.write(Keys.locklogin.internals.commands.unknown, "<red>Command <gray><command></gray> is unknown to LockLogin</red>")
 				.write(Keys.locklogin.internals.commands.auth.already, "<red>You are already logged in</red>")
+				.write(Keys.locklogin.internals.commands.auth.timeout, "<red>You took too much time to authenticate</red>")
 				.write(Keys.locklogin.internals.hashing.unknown, "<red>A problem occurred while processing your request: <gray>Unknown hash algorithm (<white><id></white>)</gray></red>");
 
 		bundle.writer(Locale.of("es"))
@@ -34,6 +35,7 @@ public final class SystemLocalization extends Localization {
 				.write(Keys.locklogin.internals.commands.timeout, "<red>Se canceló la ejecución de <gray><command></gray> después de <gray><time></gray> segundos</red>")
 				.write(Keys.locklogin.internals.commands.unknown, "<red>El comando <gray><command></gray> es desconocido para LockLogin</red>")
 				.write(Keys.locklogin.internals.commands.auth.already, "<red>Ya has iniciado sesión</red>")
+				.write(Keys.locklogin.internals.commands.auth.timeout, "<red>Has tardado demasiado en autenticarte</red>")
 				.write(Keys.locklogin.internals.hashing.unknown, "<red>Ocurrió un problema al procesar tu solicitud: <gray>Algoritmo de hash desconocido (<white><id></white>)</gray></red>");
 	}
 }

@@ -49,10 +49,20 @@ public final class LockLoginBukkitBootstrapper extends JavaPlugin {
 					Dependency.APACHE_COMMONS_IO,
 					Dependency.APACHE_COMMONS_LANG3,
 					Dependency.APACHE_COMMONS_COLLECTION4,
+					Dependency.OPTION,
+					Dependency.ADVENTURE_KEY,
+					Dependency.ADVENTURE_NBT,
 					Dependency.ADVENTURE_API,
+					Dependency.ADVENTURE_MINIMESSAGE,
+					Dependency.ADVENTURE_SERIALIZER_LEGACY,
+					Dependency.ADVENTURE_SERIALIZER_JSON,
+					Dependency.ADVENTURE_SERIALIZER_GSON,
+					Dependency.ADVENTURE_SERIALIZER_PLAIN,
+					Dependency.ADVENTURE_SERIALIZER_JSON_LEGACY,
 					Dependency.ADVENTURE_PLATFORM_API,
 					Dependency.ADVENTURE_PLATFORM_FACET,
-					Dependency.ADVENTURE_PLATFORM_BUKKIT
+					Dependency.ADVENTURE_PLATFORM_BUKKIT,
+					Dependency.ADVENTURE_PLATFORM_VIAVERSION
 			));
 		} catch (Exception ex) {
 			throw new RuntimeException(ex);
