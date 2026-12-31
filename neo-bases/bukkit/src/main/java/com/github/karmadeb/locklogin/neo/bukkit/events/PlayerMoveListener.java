@@ -15,6 +15,7 @@ import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.util.Vector;
 
 public final class PlayerMoveListener implements Listener {
 
@@ -59,9 +60,16 @@ public final class PlayerMoveListener implements Listener {
 			int toY = to.getBlockY();
 			int toZ = to.getBlockZ();
 
-			if (fromX != toX || fromZ != toZ || fromY < toY) {
-				event.setTo(event.getFrom());
-				event.setCancelled(true);
+			int capY = player.getWorld().getHighestBlockYAt(fromX, fromZ);
+
+			if (fromX != toX || fromZ != toZ || fromY < toY || capY > toY) {
+				Location location = player.getWorld().getSpawnLocation().add(0.5, 0, 0.5);
+				location.setYaw(to.getYaw());
+				location.setPitch(to.getPitch());
+
+				player.setVelocity(new Vector(0, 0, 0));
+				event.setTo(location);
+				// event.setCancelled(true);
 			}
 		}
 	}
