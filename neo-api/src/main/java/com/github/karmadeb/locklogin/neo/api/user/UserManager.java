@@ -2,6 +2,7 @@ package com.github.karmadeb.locklogin.neo.api.user;
 
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
 import com.github.karmadeb.locklogin.neo.api.user.account.Account;
+import com.github.karmadeb.locklogin.neo.api.user.metadata.Metadata;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
@@ -14,6 +15,16 @@ import java.util.concurrent.CompletableFuture;
  * @param <T> the player type
  */
 public interface UserManager<T> {
+
+	/**
+	 * Get a metadata instance for the specified player. The
+	 * metadata lifetime is for the current client session, meaning
+	 * if he disconnects, the metadata is completely cleared
+	 * @param player the player to fetch metadata for
+	 * @return the player metadata
+	 */
+	@NotNull
+	Metadata metadata(final @NotNull T player);
 
 	/**
 	 * Get the existing session for the specified
@@ -50,9 +61,10 @@ public interface UserManager<T> {
 	CompletableFuture<Optional<? extends Account>> account(final UUID id);
 
 	/**
-	 * Get the cache-bound user manager
-	 * @return the manager
+	 * Purge the user. This operation SHOULD NOT remove any
+	 * persistent data, but clear the user session state and its
+	 * metadata
+	 * @param player the player to purge
 	 */
-	@NotNull
-	CacheAccountManager<T> cache();
+	void purge(final T player);
 }

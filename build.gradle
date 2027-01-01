@@ -20,6 +20,12 @@ subprojects {
         plugin("java")
     }
 
+    if (project.name != 'cache') {
+        dependencies {
+            compileOnly(project(':neo-api:cache'))
+        }
+    }
+
     if (project.name != "neo-api") {
         dependencies {
             if (project.name != "neo-api-bridge") {

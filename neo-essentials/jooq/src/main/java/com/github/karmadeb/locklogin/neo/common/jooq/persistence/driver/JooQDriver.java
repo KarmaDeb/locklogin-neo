@@ -16,6 +16,7 @@ import liquibase.resource.ClassLoaderResourceAccessor;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jooq.DSLContext;
+import org.jooq.Record;
 import org.jooq.Result;
 import org.jooq.SQLDialect;
 import org.jooq.conf.Settings;
@@ -116,6 +117,18 @@ public abstract class JooQDriver implements PersistenceDriver {
 		this.driver = Objects.requireNonNull(driver);
 		this.id = NamespacedIdentity.locklogin(Objects.requireNonNull(dialect).name());
 		this.dialect = dialect;
+	}
+
+	/**
+	 * Attach a record to the current driver
+	 * @param record the record to attach
+	 */
+	public void attach(final @NotNull Record record) {
+		if (this.dslContext == null) {
+			return;
+		}
+		
+		this.dslContext.attach(record);
 	}
 
 	/**

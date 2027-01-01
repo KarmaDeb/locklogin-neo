@@ -38,3 +38,4 @@ include("neo-common:bukkit")
 
 // For now this will be disabled
 //include("neo-protocol")
+include 'neo-api:cache'

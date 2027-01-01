@@ -4,6 +4,8 @@ import io.github.milkdrinkers.javasemver.Version;
 import org.jetbrains.annotations.ApiStatus.Experimental;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.Serializable;
+
 /**
  * A backed up object is a representative object
  * which is stored as backup data
@@ -11,7 +13,7 @@ import org.jetbrains.annotations.NotNull;
  * not be implemented in a long run
  */
 @Experimental
-public interface BackedUp {
+public interface BackedUp extends Serializable {
 
 	/**
 	 * Get the backed up version

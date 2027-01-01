@@ -5,6 +5,7 @@ import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
 import com.github.karmadeb.locklogin.neo.api.agnostic.PlatformLogger;
 import com.github.karmadeb.locklogin.neo.api.agnostic.PlatformScheduler;
 import com.github.karmadeb.locklogin.neo.api.agnostic.ServerPlatform;
+import com.github.karmadeb.locklogin.neo.api.cache.CacheManager;
 import com.github.karmadeb.locklogin.neo.api.configuration.registry.ConfigRegistry;
 import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleRegistry;
 import com.github.karmadeb.locklogin.neo.api.persistence.PersistenceManager;
@@ -13,6 +14,7 @@ import com.github.karmadeb.locklogin.neo.api.security.HashManager;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayerManager;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
+import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -338,41 +340,63 @@ class NeoAuthSessionTest {
 		}
 
 		@Override
-		public ServerPlatform platform() {
+		public @NonNull ServerPlatform platform() {
 			return this.platform;
 		}
 
 		@Override
-		public ConfigRegistry configurations() {
+		public @NonNull ConfigRegistry configurations() {
 			return null;
 		}
 
 		@Override
-		public LocaleRegistry localizations() {
+		public @NonNull LocaleRegistry localizations() {
 			return null;
 		}
 
 		@Override
-		public PersistenceManager<Object> persistence() {
+		public @NonNull PersistenceManager<Object> persistence() {
+			return null;
+		}
+
+		/**
+		 * Get the current cache manager
+		 *
+		 * @return the cache manager
+		 */
+		@Override
+		public @NotNull CacheManager cache() {
 			return null;
 		}
 
 		@Override
-		public HashManager hashes() {
+		public @NonNull HashManager hashes() {
 			return null;
 		}
 
 		@Override
-		public AuthLayerManager authLayers() {
+		public @NonNull AuthLayerManager authLayers() {
 			return LAYERS;
 		}
 
 		@Override
-		public LockLoginProtocol protocol() {
+		public @NonNull LockLoginProtocol protocol() {
 			return null;
 		}
 
 		@Override
-		public void persistence(final PersistenceManager<Object> persistence) {}
+		public void persistence(final @NonNull PersistenceManager<Object> persistence) {}
+
+		/**
+		 * Set the current cache manager. This operation is always available,
+		 * unlike {@link #persistence(PersistenceManager)}. However, setting it to
+		 * null will be ignored
+		 *
+		 * @param cache the cache manager
+		 */
+		@Override
+		public void cache(com.github.karmadeb.locklogin.neo.api.cache.@NotNull CacheManager cache) {
+
+		}
 	}
 }

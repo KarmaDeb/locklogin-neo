@@ -1,6 +1,7 @@
 package com.github.karmadeb.locklogin.neo.common.jooq.persistence.user;
 
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
+import com.github.karmadeb.locklogin.neo.api.cache.container.EntryType;
 import com.github.karmadeb.locklogin.neo.api.protocol.backup.account.AccountBackup;
 import com.github.karmadeb.locklogin.neo.api.user.account.Account;
 import com.github.karmadeb.locklogin.neo.common.jooq.orm.tables.records.UsersRecord;
@@ -14,6 +15,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jooq.JSON;
 import org.jspecify.annotations.NonNull;
 
+import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -29,6 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class NeoUserAccount implements Account {
 
+	public static final EntryType<UsersRecord> TYPE = new NeoUserAccount.AccountCacheType();
 	private static final Gson gson = new GsonBuilder().create();
 
 	private final JooQDriver driver;
@@ -303,5 +308,58 @@ public final class NeoUserAccount implements Account {
 		backedUp.registeredAt().ifPresent(this::registeredAt);
 
 		return this.save();
+	}
+
+	private static final class AccountCacheType implements EntryType<UsersRecord> {
+
+		/**
+		 * Parse the payload into a java object
+		 *
+		 * @param payload the payload
+		 * @return the parsed java object
+		 */
+		@Override
+		public @NonNull UsersRecord toJava(final InputStream payload) {
+			try (InputStream buffered = new BufferedInputStream(payload);
+				 ObjectInputStream objIn = new ObjectInputStream(buffered)) {
+				Object raw = objIn.readObject();
+				if (!(raw instanceof UsersRecord record)) {
+					throw new InvalidObjectException("Unexpected payload type: " + raw);
+				}
+
+				return record;
+			} catch (IOException | ClassNotFoundException e) {
+				throw new RuntimeException("Failed to deserialize UsersRecord", e);
+			}
+		}
+
+		/**
+		 * Parse the java object into a payload
+		 *
+		 * @param obj the java object
+		 * @return the serialized object
+		 */
+		@Override
+		public @NotNull InputStream fromJava(final @NonNull UsersRecord obj) throws Exception {
+			Path tmp = Files.createTempFile("account-backup-", ".bin");
+			tmp.toFile().deleteOnExit();
+
+			try (OutputStream fileOut = new BufferedOutputStream(Files.newOutputStream(tmp));
+				 ObjectOutputStream objOut = new ObjectOutputStream(fileOut)) {
+				objOut.writeObject(obj);
+				objOut.flush();
+			}
+
+			return new FilterInputStream(Files.newInputStream(tmp)) {
+				@Override
+				public void close() throws IOException {
+					try {
+						super.close();
+					} finally {
+						Files.deleteIfExists(tmp);
+					}
+				}
+			};
+		}
 	}
 }

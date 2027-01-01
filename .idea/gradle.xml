@@ -11,6 +11,7 @@
             <option value="$PROJECT_DIR$/neo-api" />
             <option value="$PROJECT_DIR$/neo-api-bridge" />
             <option value="$PROJECT_DIR$/neo-api/bukkit" />
+            <option value="$PROJECT_DIR$/neo-api/cache" />
             <option value="$PROJECT_DIR$/neo-bases" />
             <option value="$PROJECT_DIR$/neo-bases/bukkit" />
             <option value="$PROJECT_DIR$/neo-common" />

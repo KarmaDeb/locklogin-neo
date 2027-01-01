@@ -1,6 +1,7 @@
 package com.github.karmadeb.locklogin.neo.api;
 
 import com.github.karmadeb.locklogin.neo.api.agnostic.ServerPlatform;
+import com.github.karmadeb.locklogin.neo.api.cache.CacheManager;
 import com.github.karmadeb.locklogin.neo.api.configuration.registry.ConfigRegistry;
 import com.github.karmadeb.locklogin.neo.api.i18n.registry.LocaleRegistry;
 import com.github.karmadeb.locklogin.neo.api.persistence.PersistenceManager;
@@ -104,6 +105,13 @@ public abstract class LockLogin<T> {
 	public abstract PersistenceManager<T> persistence();
 
 	/**
+	 * Get the current cache manager
+	 * @return the cache manager
+	 */
+	@NotNull
+	public abstract CacheManager cache();
+
+	/**
 	 * Get the current hash manager
 	 * @return the hash manager
 	 */
@@ -134,6 +142,14 @@ public abstract class LockLogin<T> {
 	 * @param persistence the persistence manager
 	 */
 	public abstract void persistence(final @NotNull PersistenceManager<T> persistence);
+
+	/**
+	 * Set the current cache manager. This operation is always available,
+	 * unlike {@link #persistence(PersistenceManager)}. However, setting it to
+	 * null will be ignored
+	 * @param cache the cache manager
+	 */
+	public abstract void cache(final @NotNull CacheManager cache);
 
 	/**
 	 * Register the current instance as the only

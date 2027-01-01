@@ -3,19 +3,19 @@ package com.github.karmadeb.locklogin.neo.common.auth.command;
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.security.HashManager.Purpose;
 import com.github.karmadeb.locklogin.neo.api.security.HashMethod;
-import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthLayer.Hook;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession.Stage;
 import com.github.karmadeb.locklogin.neo.api.security.hash.Hash;
 import com.github.karmadeb.locklogin.neo.api.user.account.Account;
+import com.github.karmadeb.locklogin.neo.api.user.metadata.Metadata;
+import com.github.karmadeb.locklogin.neo.api.user.metadata.MetadataHolder;
+import com.github.karmadeb.locklogin.neo.api.user.metadata.MetadataType;
 import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
 import com.github.karmadeb.locklogin.neo.common.auth.layer.PasswordLoginLayer;
-import com.github.karmadeb.locklogin.neo.common.auth.layer.PasswordRegisterLayer;
 import com.github.karmadeb.locklogin.neo.common.command.runner.CommandRunner;
 import com.github.karmadeb.locklogin.neo.common.command.sender.AgnosticCommandSender;
 import com.github.karmadeb.locklogin.neo.common.command.sender.AgnosticPlayerSender;
 import com.github.karmadeb.locklogin.neo.common.i18n.keys.Keys;
-import com.github.karmadeb.locklogin.neo.common.metadata.VirtualMetadata;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.translation.Argument;
 import org.jetbrains.annotations.Contract;
@@ -27,7 +27,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 
 import static com.github.karmadeb.locklogin.neo.common.auth.AuthEntrypoint.CHALLENGE_METADATA_KEY;
 
@@ -66,13 +65,14 @@ public final class RegisterCommand implements CommandRunner {
 			return;
 		}
 
-		VirtualMetadata<UUID> metadata = VirtualMetadata.metadata(sender.getUniqueId());
-		Hook hook = metadata.get(CHALLENGE_METADATA_KEY, Hook.class).orElse(null);
-
-		if (hook == null) {
+		Metadata metadata = entity.metadata();
+		MetadataHolder<Hook> holder = metadata.get(CHALLENGE_METADATA_KEY, MetadataType.HOOK).orElse(null);
+		if (holder == null || holder.get().isEmpty()) {
 			sender.sendMessage(Component.translatable(Keys.locklogin.internals.commands.auth.already));
 			return;
 		}
+
+		Hook hook = holder.get().get();
 
 		if (entity.account().get(Account.SECRET_PASSWORD).isPresent()) {
 			sender.sendMessage(Component.translatable("auth.login.message"));
@@ -120,6 +120,8 @@ public final class RegisterCommand implements CommandRunner {
 			sender.sendMessage(Component.translatable("auth.register.success"));
 
 			entity.session().disable(PasswordLoginLayer.ID);
+			holder.remove();
+
 			api.platform().scheduler().runSync(hook);
 		} catch (Throwable ex) {
 			api.platform().logger().error("Uncaught exception while processing /register command", ex);

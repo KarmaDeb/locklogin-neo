@@ -1,13 +1,15 @@
 package com.github.karmadeb.locklogin.neo.common.jooq.persistence.manager.bukkit;
 
+import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
-import com.github.karmadeb.locklogin.neo.api.user.CacheAccountManager;
 import com.github.karmadeb.locklogin.neo.api.user.UserManager;
 import com.github.karmadeb.locklogin.neo.api.user.account.Account;
+import com.github.karmadeb.locklogin.neo.api.user.metadata.Metadata;
 import com.github.karmadeb.locklogin.neo.common.jooq.orm.Tables;
 import com.github.karmadeb.locklogin.neo.common.jooq.orm.tables.records.UsersRecord;
 import com.github.karmadeb.locklogin.neo.common.jooq.persistence.driver.JooQDriver;
 import com.github.karmadeb.locklogin.neo.common.jooq.persistence.user.NeoUserAccount;
+import com.github.karmadeb.locklogin.neo.common.metadata.NeoMetadata;
 import com.github.karmadeb.locklogin.neo.common.security.authentication.NeoAuthSession;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Contract;
@@ -25,15 +27,29 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
-// TODO: Implement cache
 public final class BukkitUserManager implements UserManager<Player> {
 
+	private final LockLogin<?> api = LockLogin.get();
 	private final JooQDriver driver;
+	private final Map<UUID, NeoMetadata> metadata = new ConcurrentHashMap<>();
 	private final Map<UUID, NeoAuthSession<Player>> sessions = new ConcurrentHashMap<>();
 
 	@Contract("null -> fail")
 	public BukkitUserManager(final JooQDriver driver) {
 		this.driver = Objects.requireNonNull(driver);
+	}
+
+	/**
+	 * Get a metadata instance for the specified player. The
+	 * metadata lifetime is for the current client session, meaning
+	 * if he disconnects, the metadata is completely cleared
+	 *
+	 * @param player the player to fetch metadata for
+	 * @return the player metadata
+	 */
+	@Override
+	public @NotNull Metadata metadata(final @NonNull Player player) {
+		return metadata.computeIfAbsent(player.getUniqueId(), _ -> new NeoMetadata());
 	}
 
 	/**
@@ -64,27 +80,37 @@ public final class BukkitUserManager implements UserManager<Player> {
 	@Override
 	public @NotNull CompletableFuture<? extends Account> account(@NonNull Player player) {
 		UUID neoId = UUID.nameUUIDFromBytes(("NeoAuthPlayer:" + player.getUniqueId()).getBytes(StandardCharsets.UTF_8));
+		return api.cache().get(neoId.toString(), NeoUserAccount.TYPE)
+				.thenCompose(entry -> {
+					if (entry == null) {
+						return this.driver.execute(context -> {
+									UsersRecord record = context.selectFrom(Tables.USERS)
+											.where(Tables.USERS.UUID.eq(neoId))
+											.fetchOne();
+									if (record == null) {
+										LocalDateTime now = LocalDateTime.now(Clock.systemUTC());
 
-		return this.driver.execute(context -> {
-			UsersRecord record = context.selectFrom(Tables.USERS)
-					.where(Tables.USERS.UUID.eq(neoId))
-					.fetchOne();
+										record = context.insertInto(Tables.USERS)
+												.set(Tables.USERS.UUID, neoId)
+												.set(Tables.USERS.USERNAME, player.getName())
+												.set(Tables.USERS.FIRST_SEEN_AT, now)
+												.set(Tables.USERS.LAST_SEEN_AT, now)
+												.set(Tables.USERS.SECRETS, JSON.json("{}"))
+												.returning()
+												.fetchOne();
+									}
 
-			if (record == null) {
-				LocalDateTime now = LocalDateTime.now(Clock.systemUTC());
+									return new NeoUserAccount(this.driver, record);
+								}
+						);
+					}
 
-				record = context.insertInto(Tables.USERS)
-						.set(Tables.USERS.UUID, neoId)
-						.set(Tables.USERS.USERNAME, player.getName())
-						.set(Tables.USERS.FIRST_SEEN_AT, now)
-						.set(Tables.USERS.LAST_SEEN_AT, now)
-						.set(Tables.USERS.SECRETS, JSON.json("{}"))
-						.returning()
-						.fetchOne();
-			}
+					UsersRecord record = entry.get();
+					this.driver.attach(record);
 
-			return new NeoUserAccount(this.driver, record);
-		});
+					NeoUserAccount account = new NeoUserAccount(this.driver, record);
+					return CompletableFuture.completedStage(account);
+				});
 	}
 
 	/**
@@ -101,29 +127,43 @@ public final class BukkitUserManager implements UserManager<Player> {
 	public @NotNull CompletableFuture<Optional<? extends Account>> account(UUID id) {
 		UUID neoId = UUID.nameUUIDFromBytes(("NeoAuthPlayer:" + id).getBytes(StandardCharsets.UTF_8));
 
-		return this.driver.execute(context -> {
-			UsersRecord record = context.selectFrom(Tables.USERS)
-					.where(Tables.USERS.UUID.eq(neoId))
-					.fetchOne();
+		return api.cache().get(neoId.toString(), NeoUserAccount.TYPE).thenCompose(entry -> {
+			if (entry == null) {
+				return this.driver.execute(context -> {
+					UsersRecord record = context.selectFrom(Tables.USERS)
+							.where(Tables.USERS.UUID.eq(neoId))
+							.fetchOne();
 
-			if (record == null) {
-				return Optional.empty();
+					if (record == null) {
+						return Optional.empty();
+					}
+
+					NeoUserAccount account = new NeoUserAccount(this.driver, record);
+					return Optional.of(account);
+				});
 			}
 
+			UsersRecord record = entry.get();
+			this.driver.attach(record);
+
 			NeoUserAccount account = new NeoUserAccount(this.driver, record);
-			return Optional.of(account);
+			return CompletableFuture.completedStage(Optional.of(account));
 		});
 	}
 
 	/**
-	 * Get the cache-bound user manager
+	 * Purge the user. This operation SHOULD NOT remove any
+	 * persistent data, but clear the user session state and its
+	 * metadata
 	 *
-	 * @return the manager
+	 * @param player the player to purge
 	 */
-	@SuppressWarnings("DataFlowIssue")
 	@Override
-	public @NotNull CacheAccountManager<Player> cache() {
-		// TODO: Implement cache
-		return null;
+	public void purge(final Player player) {
+		this.metadata.remove(player.getUniqueId());
+		this.sessions.remove(player.getUniqueId());
+
+		UUID neoId = UUID.nameUUIDFromBytes(("NeoAuthPlayer:" + player.getUniqueId()).getBytes(StandardCharsets.UTF_8));
+		api.cache().evict(neoId.toString());
 	}
 }

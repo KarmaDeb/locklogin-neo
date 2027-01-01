@@ -3,6 +3,7 @@ package com.github.karmadeb.locklogin.neo.bukkit;
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
 import com.github.karmadeb.locklogin.neo.api.agnostic.ServerPlatform;
+import com.github.karmadeb.locklogin.neo.api.cache.CacheManager;
 import com.github.karmadeb.locklogin.neo.api.persistence.PersistenceManager;
 import com.github.karmadeb.locklogin.neo.api.persistence.driver.PersistenceDriver;
 import com.github.karmadeb.locklogin.neo.api.protocol.LockLoginProtocol;
@@ -25,6 +26,7 @@ public final class BukkitLockLogin extends LockLogin<Player> {
 	private final NeoHashMethodManager hashes = new NeoHashMethodManager();
 	private final NeoAuthLayerManager layers = new NeoAuthLayerManager();
 	private PersistenceManager<Player> persistence;
+	private CacheManager cache;
 
 	public BukkitLockLogin(final String platform, final JavaPlugin plugin) {
 		this.platform = new NeoServerPlatform(
@@ -77,6 +79,16 @@ public final class BukkitLockLogin extends LockLogin<Player> {
 	}
 
 	/**
+	 * Get the current cache manager
+	 *
+	 * @return the cache manager
+	 */
+	@Override
+	public @NotNull CacheManager cache() {
+		return this.cache;
+	}
+
+	/**
 	 * Get the current hash manager
 	 *
 	 * @return the hash manager
@@ -118,11 +130,29 @@ public final class BukkitLockLogin extends LockLogin<Player> {
 	 */
 	@Override
 	public void persistence(final @NotNull PersistenceManager<Player> persistence) {
-		if (this.stage != Stage.DRIVERS || (this.persistence != null && this.persistence.driver().connected())) {
+		if (persistence == null ||
+				this.stage != Stage.DRIVERS ||
+				(this.persistence != null && this.persistence.driver().connected())) {
 			return;
 		}
 
 		this.persistence = persistence;
+	}
+
+	/**
+	 * Set the current cache manager. This operation is always available,
+	 * unlike {@link #persistence(PersistenceManager)}. However, setting it to
+	 * null will be ignored
+	 *
+	 * @param cache the cache manager
+	 */
+	@Override
+	public void cache(final @NotNull CacheManager cache) {
+		if (cache == null) {
+			return;
+		}
+
+		this.cache = cache;
 	}
 
 	public void setStage(final Stage stage) {

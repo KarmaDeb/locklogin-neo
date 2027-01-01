@@ -2,16 +2,17 @@ package com.github.karmadeb.locklogin.neo.common.auth.layer;
 
 import com.github.karmadeb.locklogin.neo.api.LockLogin;
 import com.github.karmadeb.locklogin.neo.api.NamespacedIdentity;
-import com.github.karmadeb.locklogin.neo.api.agnostic.ServerPlatform;
 import com.github.karmadeb.locklogin.neo.api.player.PlayerAdapter;
 import com.github.karmadeb.locklogin.neo.api.security.authentication.AuthSession;
 import com.github.karmadeb.locklogin.neo.api.user.account.Account;
+import com.github.karmadeb.locklogin.neo.api.user.metadata.Metadata;
+import com.github.karmadeb.locklogin.neo.api.user.metadata.MetadataType;
 import com.github.karmadeb.locklogin.neo.common.auth.config.RegistrationConfig;
-import com.github.karmadeb.locklogin.neo.common.metadata.VirtualMetadata;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 import static com.github.karmadeb.locklogin.neo.common.auth.AuthEntrypoint.CHALLENGE_METADATA_KEY;
 
@@ -132,8 +133,10 @@ public class PasswordLoginLayer extends PlayerAdapter.Layer {
 			return Hook.completed(Result.KICK.reason("Failed to properly adapt client"));
 		}
 
-		VirtualMetadata<UUID> metadata = VirtualMetadata.metadata(uniqueId);
-		metadata.set(CHALLENGE_METADATA_KEY, hook);
+		Object p = player.getUnderlyingPlayer().orElseThrow();
+		Metadata metadata = LockLogin.get().persistence().users().metadata(p);
+		metadata.get(CHALLENGE_METADATA_KEY, MetadataType.HOOK, 5, TimeUnit.MINUTES)
+				.set(hook);
 
 		return hook;
 	}
